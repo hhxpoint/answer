@@ -3,6 +3,10 @@ const estimate = require('../../utils/estimate.js');
 const share = require('../../utils/share.js');
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     model: null,
     variant: null,

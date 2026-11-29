@@ -7,6 +7,10 @@
 import { SliderGame } from '../../utils/num.js';
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     size: 3,
     board: [],

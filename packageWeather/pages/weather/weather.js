@@ -1,6 +1,10 @@
 const weatherApi = require('../../utils/weatherApi.js');
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     loading: true,
     cityName: '定位中...',

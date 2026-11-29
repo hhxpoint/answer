@@ -47,6 +47,7 @@
 
 
 // Page({
+
 //   data: {
 //     list: [],
 //     index: 0,
@@ -206,6 +207,10 @@ function formatLatex(str) {
 }
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     list: [],
     index: 0,

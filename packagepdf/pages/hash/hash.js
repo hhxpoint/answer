@@ -2,6 +2,7 @@
 // const HashGame = require('../../utils/hashGame.js');
 
 // Page({
+
 //   data: {
 //     board: [],         
 //     solution: [],      
@@ -238,6 +239,10 @@
 const HashGame = require('../../utils/hashGame.js');
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     board: [],         
     solution: [],      

@@ -3,6 +3,10 @@ import { enhanceDocument } from '../../utils/imageScanner.js'; // 引入增强�
 const fs = wx.getFileSystemManager();
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     imageList: [], 
     isGenerating: false, 

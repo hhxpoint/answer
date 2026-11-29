@@ -1,5 +1,9 @@
 // puzzle.js
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     secretCode: [],    // 答案 [1, 5, 2, 3]
     currentInput: [],  // 当前输入
