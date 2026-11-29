@@ -1,6 +1,10 @@
 const jwzxApi = require('../../../utils/jwzx-api');
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     username: '',
     password: '',

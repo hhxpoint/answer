@@ -8,6 +8,10 @@ const { getBestPdfUrl } = require('../../utils/formatter.js')
 const { smartTranslate } = require('../../utils/tencent-translator.js')
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     paper: null,
     loading: true,

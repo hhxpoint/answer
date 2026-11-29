@@ -83,6 +83,10 @@ const RAISE_HAND_TEMPLATE = {
 };
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     status: 'idle',        // idle | loading | running | paused | finished
     selectedCourse: 0,

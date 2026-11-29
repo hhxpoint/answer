@@ -12,6 +12,10 @@ const KEYPOINT_CN = {
 };
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     practiceTime: '',
     avgScore: 0,

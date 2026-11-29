@@ -7,6 +7,10 @@
 const { translateText } = require('../../utils/tencent-translator.js')
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     // 翻译模式: 'text' | 'image'
     mode: 'text',
