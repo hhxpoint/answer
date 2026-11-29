@@ -5,6 +5,10 @@ const spaceCtx = require('../../utils/space.js');
 const LABELS = ['女儿', '儿子', '爸爸', '妈妈', '恋人', '闺蜜', '死党', '朋友'];
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     code: '',
     myLabel: '',

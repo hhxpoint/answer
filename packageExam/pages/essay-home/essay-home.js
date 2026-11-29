@@ -10,6 +10,7 @@ Page({
   },
 
   onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
     share.enableMenu();
     this.load();
   },

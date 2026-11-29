@@ -83,6 +83,7 @@ Page({
   },
 
   onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
     if (this.data.ready) this.load();
   },
 

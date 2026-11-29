@@ -6,6 +6,10 @@ var detectApi = require('../../libs/detect-api');
 var canvasRender = require('../../libs/canvas-render');
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     activeMode: 'digit',
     engineReady: true,

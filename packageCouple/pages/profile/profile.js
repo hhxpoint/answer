@@ -3,6 +3,10 @@ const share = require('../../utils/share.js');
 const globalProfile = require('../../../utils/global-profile.js');
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     loading: true,
     ready: false,

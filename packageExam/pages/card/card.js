@@ -3,6 +3,10 @@ const store = require('../../utils/exam-store.js');
 const share = require('../../utils/share.js');
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     loading: true,
     title: '',

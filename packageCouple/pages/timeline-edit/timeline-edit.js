@@ -5,6 +5,10 @@ const MAX_IMAGES = 9;
 const MAX_BYTES = 1150 * 1024;
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     days: 1,
     content: '',
