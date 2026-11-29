@@ -1,8 +1,12 @@
-const catalog = require('../../utils/catalog.js');
+﻿const catalog = require('../../utils/catalog.js');
 const estimate = require('../../utils/estimate.js');
 const storage = require('../../utils/storage.js');
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     model: null,
     variant: null,
@@ -91,12 +95,6 @@ Page({
     const photos = this.data.photos.slice();
     photos.splice(index, 1);
     this.setData({ photos: photos });
-  },
-
-  goPublish: function () {
-    if (!this.data.model || !this.data.variant) return;
-    const q = '?id=' + encodeURIComponent(this.data.model.id) + '&variant=' + encodeURIComponent(this.data.variant.id) + '&condition=' + encodeURIComponent(this.data.answers.condition || 'A');
-    wx.navigateTo({ url: '/packageTrade/pages/publish/publish' + q });
   },
 
   generate: function () {

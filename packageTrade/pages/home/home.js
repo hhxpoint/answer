@@ -1,7 +1,8 @@
-const catalog = require('../../utils/catalog.js');
+﻿const catalog = require('../../utils/catalog.js');
 const storage = require('../../utils/storage.js');
 
 Page({
+
   data: {
     updatedAt: catalog.UPDATED_AT,
     query: '',
@@ -29,6 +30,7 @@ Page({
   },
 
   onShow: function () {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
     this.setData({ recordCount: storage.records().length });
   },
 
@@ -101,14 +103,6 @@ Page({
 
   goMy: function () {
     wx.navigateTo({ url: '/packageTrade/pages/my/my' });
-  },
-
-  goMarket: function () {
-    wx.navigateTo({ url: '/packageTrade/pages/market/market' });
-  },
-
-  goMylist: function () {
-    wx.navigateTo({ url: '/packageTrade/pages/mylist/mylist' });
   },
 
   goSources: function () {

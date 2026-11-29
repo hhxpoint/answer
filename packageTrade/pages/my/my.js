@@ -2,11 +2,13 @@ const storage = require('../../utils/storage.js');
 const catalog = require('../../utils/catalog.js');
 
 Page({
+
   data: {
     records: []
   },
 
   onShow: function () {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
     this.setData({ records: storage.records() });
   },
 

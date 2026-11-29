@@ -3,6 +3,10 @@ const poster = require('../../utils/poster.js');
 const share = require('../../utils/share.js');
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     draft: null,
     canvasReady: false,
