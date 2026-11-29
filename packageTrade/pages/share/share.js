@@ -59,12 +59,14 @@ Page({
     wx.navigateTo({ url: '/packageTrade/pages/home/home' });
   },
 
+  /* 暂时注释：估价入口已隐藏
   goEstimate: function () {
     if (!this.data.model || !this.data.variant) return;
     wx.navigateTo({
       url: '/packageTrade/pages/estimate/estimate?id=' + this.data.model.id + '&variant=' + this.data.variant.id
     });
   },
+  */
 
   goDetail: function () {
     if (!this.data.model) return;

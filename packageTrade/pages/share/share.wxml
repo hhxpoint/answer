@@ -33,7 +33,9 @@
   </view>
 
   <view class="share-cta">
+  <!-- 入口暂时隐藏：只保留分享
     <view class="btn btn-primary" bindtap="goEstimate">我也要估一个</view>
+  -->
     <view class="btn btn-ghost" bindtap="goHome">查看全部行情</view>
   </view>
 

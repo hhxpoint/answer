@@ -89,7 +89,9 @@
 
   <view class="detail-cta">
     <button class="btn btn-share" open-type="share" hover-class="pressed">分享小程序卡片</button>
+  <!-- 入口暂时隐藏：只保留分享
     <view class="btn btn-primary" bindtap="goEstimate" hover-class="pressed">生成我的估价单</view>
+  -->
   </view>
   <view class="share-note">好友点开即可看到当前配置和二手参考价</view>
 </view>
