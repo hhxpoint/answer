@@ -9,6 +9,7 @@ Page({
   },
 
   onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
     const ids = storage.favorites();
     const list = ids.map((id) => search.byId(id)).filter(Boolean);
     const his = storage.history().map((id) => search.byId(id)).filter(Boolean).slice(0, 6);

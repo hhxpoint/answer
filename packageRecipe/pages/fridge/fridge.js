@@ -3,6 +3,10 @@ const view = require('../../utils/view.js');
 const INGREDIENTS = require('../../data/ingredients.js');
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     ingredients: INGREDIENTS,
     selected: [],

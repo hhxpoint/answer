@@ -1,6 +1,10 @@
 const CREDITS = require('../../data/credits.js');
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     list: [],
     total: 0,

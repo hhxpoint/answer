@@ -9,6 +9,10 @@ function decorateVariant(v) {
 }
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     model: null,
     variant: null,

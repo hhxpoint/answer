@@ -3,6 +3,10 @@ const storage = require('../../utils/storage.js');
 const view = require('../../utils/view.js');
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     recipe: null,
     favorite: false,

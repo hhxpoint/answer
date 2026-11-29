@@ -22,6 +22,7 @@ Page({
   },
 
   onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
     this.setData({
       favCount: storage.favorites().length,
       recentQueries: storage.recentQueries(),
