@@ -24,6 +24,10 @@ function fmtLabel(dateStr) {
 }
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     id: 0,
     title: '',

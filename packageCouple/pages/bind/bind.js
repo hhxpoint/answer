@@ -5,6 +5,10 @@ const spaceCtx = require('../../utils/space.js');
 const SHARE_IMAGE = '/assets/couple-share.png';
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     loading: true,
     ready: false,

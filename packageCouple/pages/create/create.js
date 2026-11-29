@@ -11,6 +11,10 @@ const TYPES = [
 ];
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     step: 'edit',
     types: TYPES,

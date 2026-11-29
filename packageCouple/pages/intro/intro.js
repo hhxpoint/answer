@@ -1,4 +1,8 @@
 ﻿Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     // 「两个人的空间」介绍内容
     chapters: [

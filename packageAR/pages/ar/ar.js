@@ -57,7 +57,8 @@ Page({
     this._isSim = this._checkSim();
     this._initCanvas();
   },
-  onShow() { this._pageVis = true; if (this.vkSession) try { this.vkSession.resume(); } catch(e) {} },
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return; this._pageVis = true; if (this.vkSession) try { this.vkSession.resume(); } catch(e) {} },
   onHide() { this._pageVis = false; if (this.vkSession) try { this.vkSession.pause(); } catch(e) {} },
   onUnload() {
     this._pageVis = false;

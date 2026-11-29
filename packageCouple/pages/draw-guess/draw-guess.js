@@ -47,6 +47,7 @@ function pickRandom(list) {
 }
 
 Page({
+
   data: {
     ready: false,
     errorText: '',
@@ -181,6 +182,7 @@ Page({
   },
 
   onShow: function () {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
     if (!this._loading && this.data.myId) {
       this.ensureSocket();
     }

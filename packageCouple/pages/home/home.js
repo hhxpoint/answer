@@ -12,6 +12,7 @@ const TYPE_META = {
 };
 
 Page({
+
   data: {
     ready: false,
     errorText: '',
@@ -64,6 +65,7 @@ Page({
   },
 
   onShow: function () {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
     if (this.data.ready) {
       const now = spaceCtx.getCurrentSpaceId();
       if (now && now !== this.entrySpaceId) {

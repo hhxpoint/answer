@@ -18,6 +18,7 @@ function chatTime(ts) {
 }
 
 Page({
+
   data: {
     ready: false,
     errorText: '',
@@ -154,6 +155,7 @@ Page({
   },
 
   onShow: function () {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
     if (this.data.mode === 'online') this.ensureSocket();
     if (this.data.boardReady) this.draw();
   },
