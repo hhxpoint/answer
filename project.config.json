@@ -45,6 +45,18 @@
       {
         "type": "suffix",
         "value": ".md"
+      },
+      {
+        "type": "folder",
+        "value": "tests"
+      },
+      {
+        "type": "folder",
+        "value": "packageExam/tests"
+      },
+      {
+        "type": "folder",
+        "value": "packageCouple/tests"
       }
     ],
     "include": []

@@ -29,6 +29,10 @@ const AIR_DRAG = 0.983 // 稍微降低阻力，让反馈更直接灵敏
 const PAPER_STIFFNESS = 0.95 
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {},
   canvas: null,
   renderer: null,

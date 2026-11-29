@@ -76,6 +76,10 @@ function createModuleOrder(labels = DEFAULT_MODULE_LABELS) {
 }
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     resumeData: deepClone(DEFAULT_RESUME_DATA),
     avatarUrl: '',

@@ -96,6 +96,10 @@ function wrapTextLines(ctx, text, maxWidth) {
 }
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     resumeData: DEFAULT_RESUME_DATA,
     avatarUrl: '',

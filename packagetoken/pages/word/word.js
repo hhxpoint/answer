@@ -7,6 +7,10 @@ const cet6 = require('../../utils/dictionary/cet6.js');
 const learningCenter = require('../../../utils/learning-center.js');
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     wordList: [],
     currentIndex: 0,

@@ -52,6 +52,10 @@ const MODULES = [
 ]
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     resumeData: DEFAULT_RESUME_DATA,
     avatarUrl: '/resume/assets/avatar-placeholder.png',

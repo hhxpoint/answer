@@ -1,7 +1,4 @@
 Page({
-  onShow() {
-    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
-  },
 
   data: {
     historyList: [],
@@ -9,6 +6,7 @@ Page({
   },
 
   onShow: function () {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
     // 每次显示页面，从缓存拉取最新数据
     const list = wx.getStorageSync('emotionHistory') || [];
     this.setData({ historyList: list });
