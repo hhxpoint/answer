@@ -101,9 +101,6 @@ Page({
     wx.navigateTo({ url: '/packageTrade/pages/detail/detail?id=' + id });
   },
 
-  goMy: function () {
-    wx.navigateTo({ url: '/packageTrade/pages/my/my' });
-  },
 
   goSources: function () {
     wx.navigateTo({ url: '/packageTrade/pages/sources/sources' });

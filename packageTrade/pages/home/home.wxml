@@ -24,14 +24,6 @@
     <text wx:if="{{query}}" class="search-clear" bindtap="onClear">×</text>
   </view>
 
-  <view class="quick-row">
-    <view class="quick-card" bindtap="goMy" hover-class="pressed">
-      <view class="quick-num">{{recordCount}}</view>
-      <view class="quick-title">我的估价单</view>
-      <view class="quick-sub">保存在本机 · 不上传</view>
-    </view>
-  </view>
-
   <view class="filter-block">
     <view class="category-row">
       <view class="category-tab {{category === 'all' ? 'on' : ''}}" data-key="all" bindtap="onCategory">全部</view>

@@ -1,6 +1,7 @@
 ﻿const catalog = require('../../utils/catalog.js');
 const estimate = require('../../utils/estimate.js');
 const storage = require('../../utils/storage.js');
+const share = require('../../utils/share.js');
 
 Page({
   onShow() {
@@ -97,40 +98,28 @@ Page({
     this.setData({ photos: photos });
   },
 
-  generate: function () {
-    if (this.data.generating || !this.data.result) return;
-    this.setData({ generating: true });
+  sharePayload: function () {
     const now = new Date();
     const dateText = (now.getMonth() + 1) + '月' + now.getDate() + '日';
-    const stamp = now.getFullYear() + '-' + (now.getMonth() + 1) + '-' + now.getDate();
-    const record = {
-      id: 'tr_' + Date.now(),
-      createdAt: now.getTime(),
-      dateText: stamp,
+    return {
       modelId: this.data.model.id,
       variantId: this.data.variant.id,
-      modelName: this.data.model.model,
-      brand: this.data.model.brand,
-      year: this.data.model.year,
-      variantLabel: this.data.variant.label,
-      priceLow: this.data.variant.priceLow,
-      priceHigh: this.data.variant.priceHigh,
-      result: this.data.result,
       answers: this.data.answers,
-      photoCount: this.data.photos.length
-    };
-    const draft = {
-      record: record,
-      model: this.data.model,
-      variant: this.data.variant,
-      result: this.data.result,
-      photos: this.data.photos,
       dateText: dateText
     };
-    storage.saveDraft(draft);
-    storage.saveRecord(record);
-    this.setData({ generating: false });
-    wx.navigateTo({ url: '/packageTrade/pages/poster/poster' });
+  },
+
+  onShareAppMessage: function () {
+    if (!this.data.model || !this.data.variant) {
+      return { title: '游戏本二手估价', path: '/packageTrade/pages/home/home' };
+    }
+    const d = share.encode(this.sharePayload());
+    const range = this.data.result && this.data.result.rangeText ? ' · ' + this.data.result.rangeText : '';
+    return {
+      title: this.data.model.brand + ' ' + this.data.model.model + range,
+      path: '/packageTrade/pages/share/share?d=' + d,
+      imageUrl: this.data.model.image
+    };
   },
 
   goDetail: function () {

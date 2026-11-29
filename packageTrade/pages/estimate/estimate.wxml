@@ -5,7 +5,7 @@
   </view>
 
   <view class="estimate-head">
-    <view class="estimate-title">生成我的<text class="title-it">估价单</text></view>
+    <view class="estimate-title">我的<text class="title-it">估价参考</text></view>
     <view class="estimate-sub">{{model.brand}} · {{model.model}}</view>
     <view class="estimate-variant" bindtap="goDetail">{{variant.label}} <text>更换 ›</text></view>
   </view>
@@ -157,7 +157,7 @@
     <view class="result-note">按 {{result.condition.label}} / {{result.battery.label}} / {{result.repair.label}} / {{result.accessory.label}} 折算</view>
   </view>
 
-  <view class="btn btn-primary generate-btn" bindtap="generate" hover-class="pressed">生成估价单</view>
+  <button class="btn btn-primary generate-btn" open-type="share" hover-class="pressed">分享给好友</button>
   <view class="safe-note">不会上传照片或信息；估价单只保存在本机，可随时删除。</view>
 
   <view class="footer-note">
