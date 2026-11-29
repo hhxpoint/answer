@@ -5,11 +5,14 @@
   </view>
 
   <view class="estimate-head">
+    <!-- 标题暂时隐藏
     <view class="estimate-title">我的<text class="title-it">估价参考</text></view>
+    -->
     <view class="estimate-sub">{{model.brand}} · {{model.model}}</view>
     <view class="estimate-variant" bindtap="goDetail">{{variant.label}} <text>更换 ›</text></view>
   </view>
 
+  <!-- 估价输入区暂时隐藏：只保留分享卡片
   <view class="section-head">
     <text class="section-no">01</text>
     <text class="section-title">Condition</text>
@@ -145,6 +148,8 @@
     <text class="price-unit">用户自述价</text>
   </view>
 
+  -->
+
   <view wx:if="{{result}}" class="result-card">
     <view class="result-kicker">REFERENCE / {{result.confidence}}</view>
     <view class="result-range price-band">{{result.rangeText}}</view>
@@ -158,7 +163,7 @@
   </view>
 
   <button class="btn btn-primary generate-btn" open-type="share" hover-class="pressed">分享给好友</button>
-  <view class="safe-note">不会上传照片或信息；估价单只保存在本机，可随时删除。</view>
+  <view class="safe-note">不会上传你的信息；估价只在本机计算。</view>
 
   <view class="footer-note">
     <view>估价为参考区间，不是成交承诺；实际成交以验机和双方协商为准。</view>

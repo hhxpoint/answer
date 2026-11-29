@@ -58,11 +58,17 @@ Page({
     this.setData({ answers: answers }, () => this.recalc());
   },
 
+    // ===== 暂时注释：估价输入区已隐藏，只保留分享 =====
+    /*
   onCustomPrice: function (e) {
     const answers = Object.assign({}, this.data.answers, { customPrice: e.detail.value });
     this.setData({ answers: answers }, () => this.recalc());
   },
 
+    */
+
+    // ===== 暂时注释：估价输入区已隐藏，只保留分享 =====
+    /*
   choosePhotos: function () {
     const that = this;
     const remain = 4 - this.data.photos.length;
@@ -91,12 +97,18 @@ Page({
     });
   },
 
+    */
+
+    // ===== 暂时注释：估价输入区已隐藏，只保留分享 =====
+    /*
   removePhoto: function (e) {
     const index = Number(e.currentTarget.dataset.index);
     const photos = this.data.photos.slice();
     photos.splice(index, 1);
     this.setData({ photos: photos });
   },
+
+    */
 
   sharePayload: function () {
     const now = new Date();
