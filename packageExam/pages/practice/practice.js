@@ -58,6 +58,7 @@ Page({
   },
 
   onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
     // 从答题卡跳回来
     if (!this.paper) return;
     const jump = wx.getStorageSync(K_JUMP);
