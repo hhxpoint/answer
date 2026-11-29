@@ -38,11 +38,7 @@
         "pages/poster/poster",
         "pages/my/my",
         "pages/sources/sources",
-        "pages/share/share",
-        "pages/publish/publish",
-        "pages/market/market",
-        "pages/listing/listing",
-        "pages/mylist/mylist"
+        "pages/share/share"
       ]
     },
     {
@@ -271,25 +267,5 @@
     ]
   },
   "usingComponents": {},
-  "sitemapLocation": "sitemap.json",
-  "packOptions": {
-    "ignore": [
-      {
-        "type": "folder",
-        "value": "tests"
-      },
-      {
-        "type": "folder",
-        "value": "packageCouple/tests"
-      },
-      {
-        "type": "folder",
-        "value": "packageExam/tests"
-      },
-      {
-        "type": "folder",
-        "value": "node_modules"
-      }
-    ]
-  }
+  "sitemapLocation": "sitemap.json"
 }

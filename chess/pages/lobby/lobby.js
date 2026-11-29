@@ -5,6 +5,10 @@ import { CONFIG } from '../../utils/config.js';
 const app = getApp();
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     enableVoice: false,
     waiting: false,

@@ -5,6 +5,10 @@
 const poseEstimator = require('../../libs/pose-estimator');
 
 Page({
+  onShow() {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
   data: {
     selectedCourse: 0,
     courses: [
