@@ -169,10 +169,6 @@ answer/
 
 ---
 
-## License
-
-ISC（见 `package.json`）。仓库内第三方子包/资源版权归各自作者所有。
-
 <!-- project-chart:start -->
 
 ## Commit History
@@ -181,3 +177,9 @@ ISC（见 `package.json`）。仓库内第三方子包/资源版权归各自作�
 
 <sub>Cumulative commits · generated from git history on 2026-12-02</sub>
 <!-- project-chart:end -->
+
+## License
+
+ISC（见 `package.json`）。仓库内第三方子包/资源版权归各自作者所有。
+
+
