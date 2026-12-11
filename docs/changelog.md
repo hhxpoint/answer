@@ -1,4 +1,4 @@
-﻿# 变更历史（Changelog）
+# 变更历史（Changelog）
 
 > 本文件用于**回溯与追溯**：每次功能上线/修复/文档更新都在这里记录。
 > 格式：版本 · 日期 · 类型 · 摘要 · 关键文件 · 验收方式。
@@ -38,6 +38,48 @@
 ---
 
 ## 二、小程序版本历史
+
+### 1.63.0 · 2026-12-11 · 首页新增「一路向晚」休闲跑酷入口（独立分包）
+
+- **类型**：新功能 / 休闲游戏接入
+- **摘要**：把微信小游戏《一路向晚》（three.js WebGL 无尽跑酷）作为休闲入口接入小程序，
+  放在首页「公考题库」卡片正下方，样式与现有四个大入口（小火苗/今天吃什么/二手估价/公考题库）一致。
+- **玩法**：左右换道、上跳下滑；拾光点灯把天色推向夜晚；失败后草帽由燕子送回。
+- **来源**：游戏源码 `hhxpoint/toward-dusk`（本地 `D:/00-Workspace/Projects/toward-dusk`），三端同核心。
+
+#### 关键文件
+
+| 文件 | 改动 |
+|---|---|
+| `app.json` | `subPackages` 新增 `packageDusk`（`pages/play/play`）；首页 `preloadRule` 增加 `packageDusk` 预下载 |
+| `pages/index/index.wxml` | `.exam-entry` 后新增 `.dusk-entry` 卡片（🌙 + 标题 + 副标题 + 箭头） |
+| `pages/index/index.wxss` | 新增 `.dusk-entry*` 黄昏暖色系样式，与既有 entry 风格一致 |
+| `pages/index/index.js` | 新增 `goDusk()` → `wx.navigateTo('/packageDusk/pages/play/play')` |
+| `packageDusk/pages/play/*` | 新增承载页：`<canvas type="webgl">` 节点获取、GL 上下文预取、RAF/触摸/生命周期桥接 |
+| `packageDusk/engine/bundle.js` | 新增：游戏核心 + three.js r162 + 小程序平台适配层的 esbuild 单文件产物（约 1.06 MB） |
+| `packageDusk/engine/*.source.js` | 新增：`platform.js` / `bootstrap.js` 源码副本，便于审计与后续维护 |
+
+#### 迁移原则（稳健性）
+
+- 游戏核心 `src/core`、`src/render`、`src/ui`、`src/audio` **零改动**；所有平台差异收敛在新增的 `platform.js` 适配层。
+- 新增**普通分包**（非独立分包，与其余 20 个分包一致），按需加载、不计入主包 2MB 上限。
+- GL 上下文由页面预取后传入引擎，绕开小程序 canvas 对 `getContext(attrs)` 的兼容差异。
+- 为 three.js 补 `canvas.addEventListener/removeEventListener` 空实现（小程序 canvas 节点无 DOM 方法）。
+- 音频走 `wx.createWebAudioContext`，不可用则优雅静音，不影响玩法。
+- 分享图离屏卡片在小程序端禁用（无 `toTempFilePath`），回退为微信默认截图。
+
+#### 验收方式
+
+- 游戏核心原有 33 个单测全部通过（`node --test tests/*.test.js`）。
+- 新增 9 个平台适配层单测通过（存储降级、dpr 上限、离屏画布、RAF、触摸转发、音频降级、生命周期）。
+- 集成冒烟测试通过：用 mock WebGL 加载真实 `bundle.js`，boot / 12 帧 / 触摸 / 销毁全程无引擎级异常。
+- JSON 合法、JS 语法通过、WXML 标签配平（100/100）、分包体积约 1.08 MB。
+- 微信开发者工具 CLI 上传体验版（AppID `wx0c0dcd5aec680fb9`，版本 `1.63.0`）。
+
+#### 回滚
+
+- 回滚参考点：`git checkout <上一版本 tag>` 查看；如需真正回退 `git reset --hard <上一版本 SHA>`。
+- 仅回退本功能也可：删除 `packageDusk/` 目录，并撤销 `app.json` 与首页三处（wxml/wxss/js）改动。
 
 ### 1.62.0 · 2026-11-29 · 详情页去掉「生成我的估价单」入口
 

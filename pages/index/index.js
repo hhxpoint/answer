@@ -47,6 +47,16 @@ Page({
     }
   },
 
+  // 一路向晚（休闲无尽跑酷 · three.js WebGL，独立分包按需加载）
+  goDusk() {
+    wx.navigateTo({
+      url: '/packageDusk/pages/play/play',
+      fail: function () {
+        wx.showToast({ title: '打开失败，请重试', icon: 'none' });
+      }
+    })
+  },
+
   // 1. 开始答题 (因为是底部的 Tab 之一，必须用 switchTab)
   goQuiz() {
     wx.switchTab({

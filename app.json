@@ -210,6 +210,12 @@
         "pages/essay-practice/essay-practice",
         "pages/essay-review/essay-review"
       ]
+    },
+    {
+      "root": "packageDusk",
+      "pages": [
+        "pages/play/play"
+      ]
     }
   ],
   "preloadRule": {
@@ -217,7 +223,8 @@
       "network": "all",
       "packages": [
         "ai",
-        "detect"
+        "detect",
+        "packageDusk"
       ]
     }
   },
