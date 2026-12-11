@@ -77,6 +77,65 @@
 
 回退到 `v1.63.0-toward-dusk`（首次接入版本）。
 
+### 1.64.2 · 2026-12-12 · 一路向晚：里程榜（结算条 + 半屏榜单，服务端落地）
+
+- **类型**：新功能（前端 + 服务端）
+- **需求**：跑完（死亡）后显示本轮里程、名次、是否进步；榜单展示不同用户的头像 / 昵称 / 里程；
+  名次随成绩变化而更新。前提是「统一身份 + 唯一标识」已经可靠。
+- **前置核查结论**：
+  - 资料门禁 `utils/profile-guard.js` 已注入 84 个页面，缺昵称或头像就 `reLaunch` 到 `/pages/welcome/welcome?from=`，
+    填完原路返回且保留 query —— **统一入口已成立**；
+  - 唯一标识由 `utils/global-profile.js` 提供：`wx.login → POST /couple-api/login → jscode2session → openid → users.id`，
+    本地存 `userId` 与 `couple_token` —— **一用户一身份已成立**；
+  - 但 `packageDusk/pages/play` 是门禁**豁免页**（1.64.1 为不打断游戏而加），从分享链接直接进来的人可能
+    服务端没有昵称头像。故游戏页自己做一次静默补推（`ensureIdentity()`），不依赖门禁。
+
+#### 服务端（`/home/point/couple`，与小程序仓库分离）
+
+| 文件 | 改动 |
+|---|---|
+| `src/db.js` | 新增**加法式迁移 009**：`dusk_best`（每人一条最好成绩，榜单直接查它）、`dusk_runs`（每局明细）；写入 `schema_migrations` 版本 `009_dusk_rank` |
+| `src/dusk.js` | **新增**：`POST /couple-api/dusk/score`、`GET /couple-api/dusk/rank`、`GET /couple-api/dusk/me` |
+| `src/app.js` | **新增一行挂载**：`app.use('/couple-api/dusk', require('./dusk').router)`，位置在鉴权中间件之后、`resolveSpace` 之前（里程榜与关系空间无关） |
+
+口径与约束：
+
+- **上榜成绩 = 个人历史最好里程**；跑差了只累加局数，绝不下调最佳；
+- **并列名次稳定**：里程相同按「先达成者靠前」（`updated_at`），再按 `user_id` 兜底，不因一次非破纪录的局而重排；
+- **不泄漏隐私**：响应只有 `id / nickname / avatar / dist / rank`，`openid` 永不出现在任何响应里；
+- **防脏数据**：里程必须为正整数且 ≤ 30000；同一用户每小时最多 120 次提交；`cause` 去控制字符、限 24 字；
+  头像只放行本站相对路径与 `https` 外链；
+- **提交返回**：`dist / best / prevBest / improved / isNewBest / rank / prevRank / rankDelta / total / runs`，
+  其中 `rankDelta` 正数表示名次前进 —— 这是"进步了榜单跟着变"的判据。
+
+#### 客户端
+
+| 文件 | 改动 |
+|---|---|
+| `utils/dusk-rank.js` | **新增**：`submitScore` / `fetchRank` / `ensureIdentity`。**任何失败一律返回 `null` 而不抛错**（断网、未登录、服务端 500 都不影响游戏）；透传 `rankDelta / prevRank / improved / runs` |
+| `packageDusk/pages/play/play.js` | 新增 `_hookRank()`：订阅 `game.events.on('over')` 与 `on('state')`；结算条**先出里程**、名次回来再补（断网时也看得到成绩，且不编造假名次）；`state → run/intro` 自动收起；`onUnload/retry` 解绑。**延后到 `setTimeout(0)` 处理且内部自带 try/catch** —— 事件在帧循环里同步触发，异常会被记成 `frame` 错误而显示「画面异常」 |
+| `packageDusk/pages/play/play.wxml` | 新增**贴底结算条**（避开 0.66 重开 / 0.76 分享区域）与**半屏榜单**；全部用 `hidden` 切换，不用 `wx:if`（canvas 页增删节点易触发 `removeTextView:fail`）；诊断胶囊在结算条出现时上移 |
+| `packageDusk/pages/play/play.wxss` | 黄昏色系：结算条底部渐隐、`新纪录 / ↑N` 徽标、榜单前三高亮、我的行描边、无头像用昵称首字占位 |
+
+#### 验收方式
+
+- `node tests/dusk-rank-ui.test.js`：**33 项全部通过**（正常跑完 / 断网 / 再来一局 / 拉榜装饰 / 拉榜失败 / 提交同步抛错 / 0 里程 / 离开页面迟到回调）
+- `DUSK_TEST_TOKEN=… node tests/dusk-rank-live.test.js`：**19 项全部通过**，走真实链路
+  `客户端模块 → https://hhxpoint.me/couple-api → Nginx → 5011 → SQLite`
+- 服务端自测（服务器上直跑）：**24 项全部通过**，含迁移生效、无 token 401、并列名次稳定性、脏数据拒绝
+- `python verify_migration.py`：结构校验通过（新增里程榜 8 项）
+- `node tests/dusk-canvas-query.test.js`、`node tests/profile-guard.test.js`：回归通过
+
+#### 数据现状
+
+上线时为 **0 行**（自测与联调用的临时账号已全部删除，`users` 仍是原有 39 条），首个真实玩家跑完才会出现第一条记录。
+
+#### 回滚
+
+- 小程序：回退到 `v1.64.1-dusk-canvas-query`；
+- 服务端：`src/app.js` 删掉挂载那一行即整体下线（表可保留，无副作用）；
+- 完整还原：`backups/dusk-20261211164414/`（app.js / db.js / app.db）。
+
 ### 1.64.1 · 2026-12-11 · 一路向晚：修复「卡在 0% 读取画布」不动
 
 - **类型**：稳定性修复（阻断性）

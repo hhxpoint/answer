@@ -11,6 +11,9 @@
 //
 // 踩坑记录见 docs/dusk-debug-notes.md（项目内），可直接沉淀为 skill。
 
+const gp = require('../../../utils/global-profile.js');
+const rankApi = require('../../../utils/dusk-rank.js');
+
 let bundleLoaded = false; // bundle 只需 require 一次（module 级，页面重进复用）
 
 /** 诊断用：把任意值压成一行短文本（res 里含 canvas 节点对象，不能直接 JSON.stringify） */
@@ -42,6 +45,21 @@ Page({
     errorMsg: '',
     showDiag: false,
     diag: '',
+
+    // ===== 里程榜（结算条 + 半屏榜单）=====
+    barShow: false, // 结算条是否出现（跑完才有）
+    barDist: 0, // 本轮里程
+    barRank: 0, // 提交后的名次（0 = 未知/未提交成功）
+    barBest: 0, // 个人最好
+    barDelta: 0, // 名次前进数（正数=上升）
+    barNewBest: false, // 本轮是否破个人纪录
+    barPending: false, // 成绩还在提交中
+    rankOpen: false,
+    rankLoading: false,
+    rankErr: '',
+    rankList: [],
+    rankMe: null,
+    rankTotal: 0,
   },
 
   // ---------------------------------------------------------------- 生命周期
@@ -60,6 +78,8 @@ Page({
     this._tick = 0;
     this._startAt = 0;
     this._diagAt = 0;
+    this._rankOff = null; // 游戏事件解绑函数
+    this._rankBusy = false; // 防止同一局重复提交
 
     this._params = {};
     if (options && typeof options === 'object') {
@@ -107,6 +127,10 @@ Page({
       this._qStop = null;
     }
     this._cancelPending();
+    if (typeof this._rankOff === 'function') {
+      try { this._rankOff(); } catch (e) { /* ignore */ }
+      this._rankOff = null;
+    }
     if (this._app && this._app.engine && typeof this._app.engine.dispose === 'function') {
       try { this._app.engine.dispose(); } catch (e) { /* ignore */ }
     }
@@ -374,6 +398,7 @@ Page({
     this.setData({ failed: false, errorMsg: '' });
     this._step('画出山谷', 52, '正在铺地形、点灯');
     this._startTicker();
+    this._hookRank();
   },
 
   /** 离屏 2D 画布自检（能画、能读像素，才说明 UI/贴图可用） */
@@ -588,15 +613,166 @@ Page({
       this._qStop = null;
     }
     this._cancelPending();
+    if (typeof this._rankOff === 'function') {
+      try { this._rankOff(); } catch (e) { /* ignore */ }
+      this._rankOff = null;
+    }
     this._app = null;
     this._driver = 'canvas';
     this._rafFired = 0;
     this._rafDispatch = 0;
     this._stalled = false;
     this._lastErrMsg = '';
-    this.setData({ failed: false, errorMsg: '', loading: true, warn: '' });
+    this.setData({
+      failed: false, errorMsg: '', loading: true, warn: '',
+      barShow: false, rankOpen: false, barPending: false, barRank: 0, barDelta: 0, barNewBest: false,
+    });
     this.boot();
   },
+
+  // ---------------------------------------------------------------- 里程榜
+  // 铁律：排行榜是锦上添花，任何异常都不能影响游戏。
+  // 所以这里所有对外调用都做了三重保护：try/catch 包同步、.then 里判页面代号、api 层本身失败返回 null。
+  _hookRank() {
+    const app = this._app;
+    if (!app || !app.game || !app.game.events || typeof app.game.events.on !== 'function') return;
+    try {
+      const offOver = app.game.events.on('over', (r) => {
+        // 事件在 game.update 的帧循环里同步触发，异常会被 app 记成 frame 错误 →
+        // 所以先 try 住，再推迟到下一轮事件循环处理，绝不占用帧时间。
+        // 注意：延后执行意味着异常**不再被外层的 try 接住**（定时器里抛出会变成游离异常），
+        // 因此回调内部必须自带 try/catch。
+        setTimeout(() => {
+          try {
+            this._onRunOver(r);
+          } catch (e) {
+            this._pushErr('rank over', briefErr(e));
+          }
+        }, 0);
+      });
+      const offState = app.game.events.on('state', (e) => {
+        try {
+          const to = e && e.to;
+          if (to === 'run' || to === 'intro') this._resetRankUi();
+        } catch (x) { /* ignore */ }
+      });
+      this._rankOff = () => {
+        try { offOver && offOver(); } catch (e) { /* ignore */ }
+        try { offState && offState(); } catch (e) { /* ignore */ }
+      };
+    } catch (e) {
+      this._pushErr('rank hook', briefErr(e));
+    }
+    // 静默补身份：packageDusk 是资料门禁豁免页，从分享链接直接进来的人服务端可能没有昵称头像。
+    // 失败不影响游戏（内部已 catch，返回 false）。
+    try {
+      rankApi.ensureIdentity();
+    } catch (e) { /* ignore */ }
+  },
+
+  _onRunOver(result) {
+    const r = result || {};
+    const dist = Math.max(0, Math.floor(Number(r.dist) || 0));
+    if (!dist) return; // 没跑出里程（例如连终点都没到），不打扰
+    // 结算条先出「里程」，名次等提交回来再补——断网时至少能看到自己跑了多少
+    this._rankBusy = false;
+    this.setData({
+      barShow: true,
+      barDist: dist,
+      barRank: 0,
+      barBest: 0,
+      barDelta: 0,
+      barNewBest: false,
+      barPending: true,
+    });
+    const gen = this._pageGen;
+    rankApi
+      .submitScore({ dist: dist, cause: r.cause, lit: r.lit })
+      .then((res) => {
+        if (gen !== this._pageGen) return; // 页面已离开，丢弃
+        if (this._rankBusy) return;
+        if (!res) {
+          // 提交失败：只保留里程，不显示名次（避免给出假名次）
+          this.setData({ barPending: false });
+          return;
+        }
+        this.setData({
+          barPending: false,
+          barRank: res.rank,
+          barBest: res.best,
+          barNewBest: res.isNewBest,
+          barDelta: res.rankDelta,
+        });
+      })
+      .catch(() => {
+        if (gen === this._pageGen) this.setData({ barPending: false });
+      });
+  },
+
+  /** 新一局开始：收起结算条与榜单 */
+  _resetRankUi() {
+    if (!this.data.barShow && !this.data.rankOpen) return;
+    this.setData({ barShow: false, rankOpen: false, barPending: false });
+  },
+
+  openRank() {
+    if (!this.data.barShow) return;
+    this.setData({ rankOpen: true, rankLoading: true, rankErr: '' });
+    const gen = this._pageGen;
+    let p = null;
+    try {
+      p = rankApi.fetchRank(50);
+    } catch (e) {
+      // 拉榜这一层同步抛错（极少见）也不能让页面崩掉
+      this.setData({ rankLoading: false, rankErr: '榜单暂时拉不到' });
+      return;
+    }
+    p
+      .then((res) => {
+        if (gen !== this._pageGen) return;
+        if (!res) {
+          this.setData({ rankLoading: false, rankErr: '榜单暂时拉不到，网络好一点再看看' });
+          return;
+        }
+        this.setData({
+          rankLoading: false,
+          rankErr: '',
+          rankList: (res.list || []).map((x) => this._decorate(x)),
+          rankMe: res.me ? this._decorate(res.me) : null,
+          rankTotal: res.total || 0,
+        });
+      })
+      .catch(() => {
+        if (gen === this._pageGen) this.setData({ rankLoading: false, rankErr: '榜单暂时拉不到' });
+      });
+  },
+
+  closeRank() {
+    if (this.data.rankOpen) this.setData({ rankOpen: false });
+  },
+
+  /** 补全展示字段：头像转绝对地址、无头像时用昵称首字占位 */
+  _decorate(row) {
+    const r = row || {};
+    let avatarUrl = '';
+    try {
+      avatarUrl = gp.absUrl(r.avatar || '');
+    } catch (e) {
+      avatarUrl = '';
+    }
+    const nickname = String(r.nickname || '').trim() || '旅人';
+    return {
+      id: r.id,
+      rank: r.rank,
+      nickname: nickname,
+      dist: Math.max(0, Math.floor(Number(r.dist) || 0)),
+      avatarUrl: avatarUrl,
+      initial: nickname.slice(0, 1),
+    };
+  },
+
+  /** 遮罩层 catchtouchmove 用：阻止滚动穿透，不做任何事 */
+  noop() {},
 
   // ---------------------------------------------------------------- 触摸
   _pt(e) {

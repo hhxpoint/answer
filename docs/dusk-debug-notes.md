@@ -151,6 +151,39 @@
 
 ---
 
+### 坑 13｜排行榜的两个"静默失败"：字段断层、延后执行的游离异常
+
+做里程榜（1.64.2）时踩到两个不报错但结果错的坑，都很隐蔽。
+
+**13a. 契约字段断层**
+- **现象**：页面显示「第 12 名」正确，但「名次前进」永远不显示。
+- **根因**：服务端返回了 `rankDelta`，客户端包装层 `utils/dusk-rank.js` 却没把它映射出去，
+  `res.rankDelta` 恒为 `undefined` → 页面判定 `> 0` 永远不成立。**不报错，只是功能静默失效。**
+- **修法**：包装层逐字段白名单映射（`dist/best/prevBest/improved/isNewBest/rank/prevRank/rankDelta/total/runs`），
+  测试里断言 `typeof rankDelta === 'number'`。
+- **教训**：**服务端 → 包装层 → 页面** 是三段独立契约。中间那层最容易漏字段，
+  而且漏了不会报错。跨层功能必须有一层"字段存在性"断言，只测两端的值对不对是不够的。
+
+**13b. 延后执行把异常甩成了游离异常**
+- **现象**：测试里模拟提交层同步抛错，进程直接崩（`Error: boom`），而不是被页面捕获。
+- **根因**：`over` 事件在 `game.update()` 的帧循环里**同步 emit**，为了不阻塞帧，处理逻辑被推迟到
+  `setTimeout(0)`。原实现写成 `try { setTimeout(() => this._onRunOver(r), 0) } catch {}` —— 
+  外层 `try` 只能接住"安排定时器"这一步，接不住**定时器回调里**抛的错。定时器里的异常没有调用栈可回，
+  直接成为未捕获异常。
+- **修法**：把 `try/catch` 挪进定时器回调内部：
+  ```js
+  setTimeout(() => {
+    try { this._onRunOver(r); } catch (e) { this._pushErr('rank over', briefErr(e)); }
+  }, 0);
+  ```
+- **为什么必须延后**：如果就地同步处理，异常会被 `createApp` 的 frame 捕获器收进去，
+  界面上直接弹「画面异常」——**排行榜的小毛病会升级成游戏的显性故障**。
+  延后 + 自兜，才能保证"榜单坏了，游戏照玩"。
+- **通用教训**：**任何 `setTimeout` / `setInterval` / 事件回调，`try/catch` 必须写在回调内部**。
+  写在注册处等于没写。
+
+---
+
 ## 3. 加载进度条契约（可复用）
 
 **原则**：进度必须由**真实阶段**驱动，不能是假动画；否则"卡住"和"在加载"分不清。
@@ -210,7 +243,13 @@ cd toward-dusk && node --test tests/*.test.js && node --test tests/miniprogram-p
 # bundle 冒烟（mock canvas/GL，跑真实 bundle 的 boot/帧/触摸/卸载）
 node tests/miniprogram-integration.mjs <bundle 绝对路径>
 
-# 结构一致性（50 项：分包、入口位置、进度层、诊断、bundle 自包含、体积）
+# 里程榜：页面逻辑（33 项，桩）
+cd answer && node tests/dusk-rank-ui.test.js
+
+# 里程榜：真实链路（19 项，需要一个临时 token，由服务器签发）
+DUSK_TEST_TOKEN=xxx node tests/dusk-rank-live.test.js
+
+# 结构一致性（66 项：分包、入口位置、进度层、诊断、bundle 自包含、体积、里程榜接线）
 python verify_migration.py
 
 # canvas 查询故障仿真（3 场景：首轮成功 / 某轮挂住 / 全挂住）——不需要真机，node 直跑
@@ -229,5 +268,6 @@ node tests/profile-guard.test.js
 | `v1.63.0-toward-dusk` | 首次接入：分包 + 首页入口 | `90e1db992011d4769996760a3b4571f15fa9e4b9` |
 | `v1.64.0-dusk-loading` | 加载进度层 + 自诊断 + rAF 看门狗 + 离屏 2D 加固 | 上一版 tag |
 | `v1.64.1-dusk-canvas-query` | **修 0% 卡死**：canvas 查询多策略轮询 + 单轮 320ms 超时看门狗 + 5.8s 明确失败；离屏 2D 探测失败改为降级不阻断 | `v1.64.0-dusk-loading` |
+| `v1.64.2-dusk-rank` | **里程榜**：结算条 + 半屏榜单；服务端 `dusk_best/dusk_runs` + `/dusk/score|rank|me`；复用统一身份，失败一律降级 | `v1.64.1-dusk-canvas-query` |
 
 回滚：`git checkout <tag> && git reset --hard <tag>`（或按 tag 重新上传体验版）。
