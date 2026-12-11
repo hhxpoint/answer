@@ -51,7 +51,7 @@
 
 | 文件 | 改动 |
 |---|---|
-| `app.json` | `subPackages` 新增 `packageDusk`（`pages/play/play`）；首页 `preloadRule` 增加 `packageDusk` 预下载 |
+| `app.json` | `subPackages` 新增 `packageDusk`（`pages/play/play`）；**未加入首页预下载**——首页已预下载 ai/detect，再加约 1MB 游戏包会使 preloadRule 超过 2MB 上限（错误码 80058），故改为点击入口时按需加载 |
 | `pages/index/index.wxml` | `.exam-entry` 后新增 `.dusk-entry` 卡片（🌙 + 标题 + 副标题 + 箭头） |
 | `pages/index/index.wxss` | 新增 `.dusk-entry*` 黄昏暖色系样式，与既有 entry 风格一致 |
 | `pages/index/index.js` | 新增 `goDusk()` → `wx.navigateTo('/packageDusk/pages/play/play')` |
@@ -75,6 +75,7 @@
 - 集成冒烟测试通过：用 mock WebGL 加载真实 `bundle.js`，boot / 12 帧 / 触摸 / 销毁全程无引擎级异常。
 - JSON 合法、JS 语法通过、WXML 标签配平（100/100）、分包体积约 1.08 MB。
 - 微信开发者工具 CLI 上传体验版（AppID `wx0c0dcd5aec680fb9`，版本 `1.63.0`）。
+- 上传时发现 preloadRule 预下载上限问题（80058，2MB）：移除 packageDusk 预下载后通过；游戏分包改为点击入口时按需加载，功能不受影响。
 
 #### 回滚
 
