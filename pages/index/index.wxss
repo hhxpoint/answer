@@ -367,3 +367,45 @@ page[theme="dark"] {
 .exam-entry-title { font-size: 32rpx; font-weight: 700; color: #232b3a; letter-spacing: 1rpx; }
 .exam-entry-sub { margin-top: 6rpx; font-size: 22rpx; color: #6b7488; }
 .exam-entry-arrow { position: relative; font-size: 40rpx; color: #9aa6bd; }
+
+/* ===== 一路向晚 入口（休闲跑酷，风格与其它 entry 一致） ===== */
+.dusk-entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 20rpx 40rpx 8rpx;
+  padding: 24rpx 28rpx;
+  border-radius: 32rpx;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(250, 236, 222, 0.98), rgba(232, 216, 226, 0.96));
+  border: 1rpx solid rgba(206, 178, 190, 0.85);
+  box-shadow: 0 14rpx 34rpx rgba(120, 92, 110, 0.14);
+}
+.dusk-entry:active { transform: scale(0.985); }
+.dusk-entry-glow {
+  position: absolute;
+  right: -40rpx;
+  top: -70rpx;
+  width: 220rpx;
+  height: 220rpx;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(247, 190, 140, 0.5), rgba(247, 190, 140, 0));
+}
+.dusk-entry-icon {
+  position: relative;
+  width: 76rpx;
+  height: 76rpx;
+  margin-right: 20rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fff4e2, #e8c9b0);
+  box-shadow: 0 8rpx 18rpx rgba(180, 130, 100, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40rpx;
+  flex-shrink: 0;
+}
+.dusk-entry-text { position: relative; flex: 1; }
+.dusk-entry-title { font-size: 32rpx; font-weight: 700; color: #5a3f3a; letter-spacing: 1rpx; }
+.dusk-entry-sub { margin-top: 6rpx; font-size: 22rpx; color: #9a7f7a; }
+.dusk-entry-arrow { position: relative; font-size: 40rpx; color: #c9a9a4; }

@@ -52,6 +52,17 @@
   <view class="exam-entry-arrow">›</view>
 </view>
 
+<!-- 一路向晚（休闲跑酷 · three.js WebGL，独立分包） -->
+<view class="dusk-entry" bindtap="goDusk">
+  <view class="dusk-entry-glow"></view>
+  <view class="dusk-entry-icon">🌙</view>
+  <view class="dusk-entry-text">
+    <view class="dusk-entry-title">一路向晚</view>
+    <view class="dusk-entry-sub">拾光点灯 · 无尽跑酷 · 天色随你跑到晚</view>
+  </view>
+  <view class="dusk-entry-arrow">›</view>
+</view>
+
 <swiper class="swiper" autoplay interval="3000" circular>
   <swiper-item>
     <image class="swiper-img" src="/assets/banner1.png"></image>

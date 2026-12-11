@@ -1,0 +1,20 @@
+<!-- 一路向晚 · 无尽跑酷（three.js WebGL，作为小程序独立分包运行） -->
+<view class="dusk-wrap">
+  <canvas
+    type="webgl"
+    id="duskCanvas"
+    class="dusk-canvas"
+    bindtouchstart="onTouchStart"
+    bindtouchmove="onTouchMove"
+    bindtouchend="onTouchEnd"
+    bindtouchcancel="onTouchCancel"
+  ></canvas>
+
+  <!-- 启动失败提示（正常启动时隐藏） -->
+  <view wx:if="{{failed}}" class="dusk-error">
+    <view class="dusk-error-icon">🌙</view>
+    <view class="dusk-error-title">山谷没能画出来</view>
+    <view class="dusk-error-sub">{{errorMsg || '请退出重进，或检查是否支持 WebGL'}}</view>
+    <button class="dusk-error-btn" bindtap="retry">再试一次</button>
+  </view>
+</view>
