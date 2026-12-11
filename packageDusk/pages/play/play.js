@@ -13,6 +13,24 @@
 
 let bundleLoaded = false; // bundle 只需 require 一次（module 级，页面重进复用）
 
+/** 诊断用：把任意值压成一行短文本（res 里含 canvas 节点对象，不能直接 JSON.stringify） */
+function briefRes(res) {
+  if (!Array.isArray(res)) return String(res);
+  if (!res.length) return '[]';
+  const it = res[0];
+  if (!it) return '[null]';
+  return `[node:${it.node ? 'yes' : 'no'} ${Math.round(it.width || 0)}x${Math.round(it.height || 0)}]`;
+}
+
+function briefErr(e) {
+  try {
+    const s = (e && (e.message || e.errMsg)) || String(e);
+    return String(s).replace(/\s+/g, ' ').slice(0, 60);
+  } catch (x) {
+    return 'err';
+  }
+}
+
 Page({
   data: {
     loading: true,
@@ -84,6 +102,10 @@ Page({
     this._loopGen++;
     if (this._tick) clearInterval(this._tick);
     this._tick = 0;
+    if (typeof this._qStop === 'function') {
+      try { this._qStop(); } catch (e) { /* ignore */ }
+      this._qStop = null;
+    }
     this._cancelPending();
     if (this._app && this._app.engine && typeof this._app.engine.dispose === 'function') {
       try { this._app.engine.dispose(); } catch (e) { /* ignore */ }
@@ -119,46 +141,125 @@ Page({
     const gen = ++this._pageGen;
     this._done = false;
     this._pct = 0;
+    this._qLog = [];
     this.setData({
       loading: true, pct: 0, stage: '读取画布', detail: '定位 <canvas type="webgl">',
       warn: '', failed: false, errorMsg: '',
     });
 
-    // 先用 .in(this) 查，失败再退回不带 .in（不同基础库对 Page 的 select 作用域有差异）
+    // 多策略轮询拿 canvas 节点（详见 _queryCanvas 注释：.in(this) 会让 exec 静默挂住）
     this._queryCanvas((item, how) => {
-      if (gen !== this._pageGen) return; // 页面已离开
+      if (gen !== this._pageGen) return; // 页面已离开 / 已重试
       const canvas = item && item.node;
       if (!canvas) {
-        this.fail('拿不到 canvas 节点（' + (how || 'query') + '）');
+        const last = this._qLog.length ? this._qLog[this._qLog.length - 1] : '';
+        this.fail('拿不到 canvas 节点（' + how + '）' + (last ? '\n' + last : ''));
         return;
       }
       try {
         this.startGame(canvas, item.width, item.height);
       } catch (err) {
         console.error('[dusk] start failed', err);
-        this._pushErr('startGame', (err && err.message) || err);
+        this._pushErr('startGame', briefErr(err));
         this.fail((err && err.message) || '游戏启动失败');
       }
     });
   },
 
+  // canvas 节点查询
+  //
+  // 坑：早先第一轮就把 Page 实例传给 wx.createSelectorQuery().in(this)，在部分真机基础库上
+  // exec 的回调会**静默不触发** —— 不报错、不返回，页面就永远停在 0%「读取画布」。
+  // 现场证据：stage 已是"读取画布"（说明 boot 跑了），但画布未获取 / 帧驱动 0/0 / 无实例，
+  // 且连 fail 兜底页都没出现（说明回调连"拿不到"分支都没走到）。
+  //
+  // 所以改成：多策略 + 单轮超时看门狗。任何一轮 320ms 内没回调就换下一种，最坏 18 轮约 5.8s
+  // 后明确失败，并把每一轮的返回/超时原因写进诊断面板，绝不让页面无限干等。
   _queryCanvas(cb) {
-    const run = (useIn, fallback) => {
-      let q;
+    if (typeof this._qStop === 'function') {
+      try { this._qStop(); } catch (e) { /* ignore */ }
+      this._qStop = null;
+    }
+    const ROUND_MS = 320;  // 单轮预算：超时即判定这轮回调没回来
+    const MAX_ROUNDS = 18; // 最坏约 5.8s
+    const NODE_GAP = 140;  // 拿到了返回但 node 还没挂好，给渲染层一点时间再试
+    const log = this._qLog || (this._qLog = []);
+    let round = 0;
+    let settled = false;
+    let timer = 0;
+    let gapTimer = 0;
+
+    const stop = () => {
+      settled = true;
+      if (timer) { clearTimeout(timer); timer = 0; }
+      if (gapTimer) { clearTimeout(gapTimer); gapTimer = 0; }
+    };
+    this._qStop = stop;
+
+    const finish = (item, how) => {
+      if (settled) return;
+      stop();
+      this._qStop = null;
+      cb(item, how);
+    };
+
+    const next = () => {
+      if (settled) return;
+      if (timer) { clearTimeout(timer); timer = 0; }
+      if (gapTimer) { clearTimeout(gapTimer); gapTimer = 0; }
+      if (round >= MAX_ROUNDS) {
+        log.push(`已试 ${MAX_ROUNDS} 轮仍未拿到 node`);
+        finish(null, 'timeout');
+        return;
+      }
+      round++;
+      // 第 1 轮用最"裸"的 wx.createSelectorQuery()（普通 Page 的标准写法，不带作用域）；
+      // 第 2 轮试 Page 自带的 createSelectorQuery()（官方推荐的等价写法）；
+      // 之后在两者间轮换，每 5 轮试一次 in(this) 兜自定义组件场景。
+      const mode = round === 1 ? 'wx' : (round === 2 ? 'self' : (round % 5 === 0 ? 'in' : 'wx'));
+      let q = null;
       try {
-        q = wx.createSelectorQuery();
-        if (useIn && typeof q.in === 'function') q = q.in(this);
+        if (mode === 'self' && typeof this.createSelectorQuery === 'function') q = this.createSelectorQuery();
+        else if (mode === 'in') q = wx.createSelectorQuery().in(this);
+        else q = wx.createSelectorQuery();
+      } catch (e) {
+        log.push(`第${round}轮 ${mode} 建查询抛错 ${briefErr(e)}`);
+        gapTimer = setTimeout(next, 0);
+        return;
+      }
+      if (!q || typeof q.select !== 'function') {
+        log.push(`第${round}轮 ${mode} 查询对象不可用`);
+        gapTimer = setTimeout(next, 0);
+        return;
+      }
+      if (round > 1) this.setData({ detail: `第 ${round} 次定位画布（${mode}）…` });
+
+      // 超时看门狗：exec 回调不来 = 这一轮失败，立刻换策略
+      timer = setTimeout(() => {
+        timer = 0;
+        log.push(`第${round}轮 ${mode} 回调未触发（${ROUND_MS}ms）`);
+        next();
+      }, ROUND_MS);
+
+      try {
         q.select('#duskCanvas').fields({ node: true, size: true }).exec((res) => {
+          if (settled) return;
           const item = res && res[0];
-          if (item && item.node) cb(item, useIn ? 'in(this)' : 'page');
-          else if (fallback) fallback();
-          else cb(item || null, useIn ? 'in(this)' : 'page');
+          if (item && item.node) {
+            log.push(`第${round}轮 ${mode} 拿到节点`);
+            finish(item, mode);
+            return;
+          }
+          log.push(`第${round}轮 ${mode} 返回 ${briefRes(res)}`);
+          if (timer) { clearTimeout(timer); timer = 0; }
+          gapTimer = setTimeout(next, NODE_GAP);
         });
       } catch (e) {
-        if (fallback) fallback(); else cb(null, 'query-throw');
+        log.push(`第${round}轮 ${mode} exec 抛错 ${briefErr(e)}`);
+        next();
       }
     };
-    run(true, () => run(false, null));
+    next();
   },
 
   startGame(canvas, cssW, cssH) {
@@ -229,13 +330,16 @@ Page({
 
     // 离屏 2D 画布自检：UI 文字 / 路牌贴图 / 笔触贴图全靠它画。
     // 探测方式与 platform.createCanvas 完全一致（先 type:'2d' 再退普通参数），避免误判。
+    //
+    // 注意：这里**不阻断启动**。engine/platform.js 的 createCanvas 返回 null 时，游戏内部调用方
+    // 会自行降级（植被走 JS 光栅化，文字/贴图可能缺失），但山谷与人物仍能画出来。
+    // 因为一个探测结果直接把整个游戏拦死，用户只会看到错误页而不是画面——那才是更糟的体验。
     this._c2dOk = this._probe2d();
     if (!this._c2dOk) {
-      this.fail('此设备不支持离屏 2D 画布（wx.createOffscreenCanvas），贴图和文字画不出来');
-      return;
+      this._pushErr('offscreen2d', '离屏 2D 不可用，文字与贴图将降级');
     }
 
-    this._step('准备渲染环境', 44, `引擎 ${this._bundleMs}ms · 离屏画布 OK`);
+    this._step('准备渲染环境', 44, `引擎 ${this._bundleMs}ms · 离屏画布 ${this._c2dOk ? 'OK' : '降级'}`);
 
     const opts = {
       canvas,
@@ -455,6 +559,10 @@ Page({
       L.push('游戏实例 未创建');
     }
     L.push(`离屏2D ${this._c2dOk ? 'OK' : '不可用'} · 引擎耗时 ${this._bundleMs || 0}ms`);
+    if (this._qLog && this._qLog.length) {
+      L.push('— 画布查询 —');
+      this._qLog.slice(-6).forEach((x) => L.push('· ' + x));
+    }
     const errs = [].concat(app && app.errors ? app.errors : [], this._pageErrors);
     if (errs.length) {
       L.push(`— 异常 ${errs.length} 条 —`);
@@ -475,6 +583,10 @@ Page({
     this._loopGen++;
     if (this._tick) clearInterval(this._tick);
     this._tick = 0;
+    if (typeof this._qStop === 'function') {
+      try { this._qStop(); } catch (e) { /* ignore */ }
+      this._qStop = null;
+    }
     this._cancelPending();
     this._app = null;
     this._driver = 'canvas';

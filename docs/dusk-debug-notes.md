@@ -76,7 +76,7 @@
 - **修法（三道）**：
   1. 平台层 `makeOffscreen` 先试 `type:'2d'`，再试普通参数，**必须验证 `getContext('2d')` 非空**才认；结果缓存成 `canvas2dMode`。
   2. 拿不到就**返回 null**（让调用方显式失败），不要返回"假 canvas"——假 canvas 会在 `gl.texImage2D` 处炸，更难查。
-  3. 页面在 `start()` **之前**做同样的 `_probe2d()` 自检（连 `getImageData` 一起验），不通过就直接给明确文案，不走下去。
+  3. 页面在 `start()` 之前做同样的 `_probe2d()` 自检（连 `getImageData` 一起验）。**自检失败不阻断启动**：平台层 `createCanvas` 返回 null 时游戏内部本就会降级（植被走 JS 光栅化），拦死只会让用户看到错误页而不是画面。改为把降级写进诊断 + 加载层 warn。
 - **验证**：诊断面板 `离屏2D OK/不可用`。
 
 ### 坑 8｜esbuild 打出来的 bundle 导出丢了
@@ -96,6 +96,34 @@
   2. `env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy -u ALL_PROXY -u all_proxy <cli> upload ...`；
   3. IDE 由 CLI 拉起会继承干净环境，权限校验与上传一次过（本机 4 分钟走完 8.5MB 工程）。
 
+### 坑 11｜`SelectorQuery.in(this)` 让 `exec` 静默不回调 → 永远停在 0%「读取画布」
+- **现象**（真机 1.64.0 体验版）：进度条停在 **0% · 读取画布** 完全不动，诊断面板显示
+  `画布 未获取 / WebGL 未初始化 / 帧驱动 canvas · 已跑 0/0 / 游戏实例 未创建`，
+  且**没有**出现「山谷没能画出来」兜底页。
+- **判读**（这一步是分离故障的关键）：
+  - 兜底页没出现 ⇒ 回调连「拿不到节点」分支都没走到，不是返回 null，而是**回调根本没执行**；
+  - `帧驱动 0/0` + 无实例 ⇒ `startGame()` 一行都没跑（`this._canvas` 是 startGame 第一行）；
+  - `stage` 已是"读取画布" ⇒ `boot()` 确实执行过，`onReady` 正常。
+  三条合起来只剩一个结论：卡在 `exec`，且是**静默挂住**，不是抛错。
+- **根因**：`wx.createSelectorQuery()` 返回的是 Page 作用域查询，`in(this)` 期望的是 **Component 实例**。
+  普通 Page 把 `this`（Page 实例）传给 `in()` 后，部分真机基础库不报错也不回调，`exec` 永久 pending。
+  旧实现没有超时保护，于是页面无限干等。
+- **修法（三层，缺一不可）**：
+  1. **第一轮用最"裸"的 `wx.createSelectorQuery()`**（普通 Page 的标准写法，不带任何作用域）；
+     第二轮才试 `this.createSelectorQuery()`；每 5 轮试一次 `in(this)` 兜自定义组件场景。
+  2. **单轮超时看门狗**：每轮 320ms 没回调就判定这轮失败，立刻换下一种策略
+     （`timer` + `settled` 双重保护，防止旧轮的迟到回调污染新轮）。
+  3. **上限 18 轮（约 5.8s）后明确失败**：进入兜底页并显示最后一条查询日志，不再无限等。
+     每轮的 `mode / 返回内容 / 超时` 全部写进 `_qLog`，诊断面板可直接看到。
+- **验证**：
+  - 仿真测试 `tests/dusk-canvas-query.test.js`（node 直跑，不需要真机）：
+    第 1 轮挂住 → **322ms** 自动换策略拿到节点；全部挂住 → **6.8s** 明确失败，18 轮；
+    正常设备 → **75ms** 首轮成功、只查 1 次（证明没引入额外延迟）。
+  - 真机：进度条应在 1s 内从 0% 跳到 16%；若失败，兜底页会写明 `拿不到 canvas 节点（timeout）`。
+- **通用教训**：**任何跨线程/跨渲染层的异步查询都必须自带超时**。
+  小程序里 `SelectorQuery.exec`、`createSelectorQuery` 的 `in()`、`canvas.getContext`、
+  `wx.getSetting` 都可能"不回来"。没有超时的等待 = 用户看到一个永远不动的 0%。
+
 ---
 
 ## 3. 加载进度条契约（可复用）
@@ -104,17 +132,18 @@
 
 | 进度 | 阶段文案 | 数据来源 |
 |---|---|---|
-| 6% | 读取画布 | 开始 SelectorQuery |
+| 0% | 读取画布 | `boot()` 开始，SelectorQuery 轮询中（每轮 320ms，最多 18 轮）|
 | 16% | 初始化 WebGL | 拿到 canvas 节点，已设 width/height |
 | 30% | 加载游戏引擎 | 开始 `require(bundle)`（首次 200～600ms） |
-| 44% | 准备渲染环境 | require 完成 + 离屏 2D 自检通过 |
+| 44% | 准备渲染环境 | require 完成 + 离屏 2D 自检（失败标"降级"但不阻断） |
 | 52% | 画出山谷 | `start()` 返回，进入 boot |
 | 52→74% | 画出山谷 | `app.world.streamer.stats.built`（已铺地形块数）|
 | 80% | 编译着色器 | `streamer.settled(110)` 为真 |
 | 94% | 渲染首帧 | 已离开 boot，帧数尚未到 3 |
 | 100% | 就绪 | `state !== 'boot' && frames >= 3` → 380ms 后隐藏 |
 
-**三条看门狗**（缺一不可）：
+**四道看门狗**（缺一不可，按触发先后排）：
+0. **canvas 查询**：单轮 320ms 无回调 → 换策略；18 轮（约 5.8s）全败 → 明确报错（坑 11）
 1. 2.5s 零帧 → 换 rAF 驱动（坑 4）
 2. 6s 零帧 → 加载层直接提示"点诊断看原因"
 3. 25s 未就绪 → 强制放行隐藏加载层（让用户先看到画面，别死等）
@@ -158,6 +187,12 @@ node tests/miniprogram-integration.mjs <bundle 绝对路径>
 
 # 结构一致性（50 项：分包、入口位置、进度层、诊断、bundle 自包含、体积）
 python verify_migration.py
+
+# canvas 查询故障仿真（3 场景：首轮成功 / 某轮挂住 / 全挂住）——不需要真机，node 直跑
+node tests/dusk-canvas-query.test.js
+
+# 页面资料门禁（含 packageDusk/pages/play 豁免断言）
+node tests/profile-guard.test.js
 ```
 
 ---
@@ -168,5 +203,6 @@ python verify_migration.py
 |---|---|---|
 | `v1.63.0-toward-dusk` | 首次接入：分包 + 首页入口 | `90e1db992011d4769996760a3b4571f15fa9e4b9` |
 | `v1.64.0-dusk-loading` | 加载进度层 + 自诊断 + rAF 看门狗 + 离屏 2D 加固 | 上一版 tag |
+| `v1.64.1-dusk-canvas-query` | **修 0% 卡死**：canvas 查询多策略轮询 + 单轮 320ms 超时看门狗 + 5.8s 明确失败；离屏 2D 探测失败改为降级不阻断 | `v1.64.0-dusk-loading` |
 
 回滚：`git checkout <tag> && git reset --hard <tag>`（或按 tag 重新上传体验版）。
