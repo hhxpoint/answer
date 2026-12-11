@@ -223,8 +223,7 @@
       "network": "all",
       "packages": [
         "ai",
-        "detect",
-        "packageDusk"
+        "detect"
       ]
     }
   },
