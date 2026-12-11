@@ -14,6 +14,34 @@
 // }
 
 /* eslint-disable no-undef */
+
+// Which way of getting a 2D canvas this device supports. Probed once, then reused: 'type2d' | 'plain' | 'none'.
+let canvas2dMode = null;
+
+function makeOffscreen(w, h) {
+  const modes = canvas2dMode && canvas2dMode !== 'none' ? [canvas2dMode] : ['type2d', 'plain'];
+  for (const m of modes) {
+    try {
+      if (typeof wx === 'undefined' || !wx.createOffscreenCanvas) break;
+      const c =
+        m === 'type2d'
+          ? wx.createOffscreenCanvas({ type: '2d', width: w, height: h })
+          : wx.createOffscreenCanvas({ width: w, height: h });
+      if (!c || typeof c.getContext !== 'function') continue;
+      if (c.width !== w) c.width = w;
+      if (c.height !== h) c.height = h;
+      // A canvas without a 2D context is useless here (UI text + sign atlas are drawn with it).
+      if (!c.getContext('2d')) continue;
+      canvas2dMode = m;
+      return c;
+    } catch (e) {
+      /* try the next mode */
+    }
+  }
+  canvas2dMode = 'none';
+  return null;
+}
+
 export function createMiniprogramPlatform(opts = {}) {
   const o = opts;
   const canvas = o.canvas;
@@ -75,20 +103,15 @@ export function createMiniprogramPlatform(opts = {}) {
       },
     },
 
-    // Textures are generated at runtime from 2D canvases. Mini programs provide an offscreen 2D canvas.
+    // Textures are generated at runtime from 2D canvases (UI text, sign atlas, brush dabs).
+    // Returns null when this device has no usable offscreen 2D canvas: the game's own callers degrade
+    // (vegetation rasterises in JS) and the page reports it in the on-screen diagnostics.
     createCanvas(w = 1, h = 1) {
-      try {
-        if (wx.createOffscreenCanvas) {
-          const c = wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
-          // Some base libraries ignore width/height in the options object.
-          if (c && c.width !== w) c.width = w;
-          if (c && c.height !== h) c.height = h;
-          return c;
-        }
-      } catch (e) { /* fall through to stub */ }
-      // Minimal stub: never throw; a missing generated texture degrades to a flat colour rather than a crash.
-      return { width: w, height: h, getContext: () => null, toDataURL: () => '' };
+      return makeOffscreen(w, h);
     },
+
+    /** For the page's diagnostics panel. */
+    diag: () => ({ canvas2d: canvas2dMode || 'unknown' }),
 
     onResize(fn) {
       if (typeof o.onResize === 'function') o.onResize(fn);

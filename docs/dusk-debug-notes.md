@@ -1,0 +1,172 @@
+# 一路向晚 · 迁入小程序：踩坑与调试笔记
+
+> 适用对象：把 **three.js / WebGL 小游戏** 嵌进**微信小程序页面**（不是小游戏）的场景。
+> 这份文档同时是「可以直接抽成 skill」的操作底稿：每一坑都给了 **现象 → 根因 → 修法 → 怎么验证**。
+
+---
+
+## 0. 一句话结论
+
+小程序页面里跑 three.js 的关键不是"渲染能力"，而是**四个环境差异**：canvas 节点没有 DOM、没有 window/document、没有 requestAnimationFrame 保底、没有"能无限画 2D 的 canvas"。任何一处没兜住，表现都是**一片黑 + 几乎没有报错**——所以必须先把**进度层 + 诊断层**做出来，再谈画面。
+
+---
+
+## 1. 架构（为什么这样迁）
+
+```
+首页 pages/index/index  ──goDusk()──▶  packageDusk/pages/play/play（小程序页面）
+                                          │  ① SelectorQuery 拿 <canvas type="webgl"> 节点
+                                          │  ② canvas.getContext('webgl', attrs)
+                                          │  ③ require 分包内 bundle.js（esbuild 单文件，自包含）
+                                          └─▶ game core（src/core, src/render, src/ui, src/audio 一行没改）
+                                                 ↑ 只通过 platform 适配层与宿主交互
+```
+
+- **游戏核心零改动**：所有平台差异收敛在 `toward-dusk/miniprogram/platform.js`（约 150 行）。
+- **打包**：`node tools/build-miniprogram.mjs` → `release/miniprogram/bundle.js`（约 1.06MB，含 three.js，零外部 require）。
+- **分包**：`packageDusk` 普通分包（**不要**做 independent，会绕过主包 app.js 的资料守卫等全局逻辑），约 1.2MB。
+- **入口**：首页 `exam-entry`（公考题库）之后插入 `dusk-entry`，风格与既有四个大入口一致。
+
+---
+
+## 2. 踩坑清单
+
+### 坑 1｜上传报 `80058`：预下载超过 2MB
+- **现象**：`preloadRule [pages/index/index] source size 2459KB exceed max limit 2MB`，上传直接失败。
+- **根因**：首页原本已预下载 `ai` + `detect`，再把 1MB+ 的游戏分包塞进 `preloadRule` → 预下载总量超上限。
+- **修法**：**不要**把游戏分包写进 `preloadRule`，点击入口时按需加载（体验差异极小）。
+- **验证**：`verify_migration.py` 里有一条断言 `preload does NOT include packageDusk`。
+
+### 坑 2｜`removeTextView:fail:remove view failed` 刷屏
+- **现象**：进入 canvas 页面，日志里一串 `[worker] Uncaught (in promise) errno: 4 removeTextView:fail`。
+- **根因**：页面里用 `wx:if` 反复增删节点，与 `canvas` 原生视图的增删时序打架（小程序渲染层的老问题）。
+- **修法**：**加载层/诊断层一律用 `hidden` 切换，不用 `wx:if`**；`wx:if` 只留给"一次性出现、不再消失"的兜底卡片。
+- **验证**：`play.wxml` 里 `hidden="{{!loading}}"`；`verify_migration.py` 有对应断言。
+
+### 坑 3｜黑屏但没有任何报错——先分清"没跑帧"还是"跑了但画错"
+- **判据（很关键）**：
+  - 引擎在 boot 阶段每帧都会 `setClearColor(0x33302e)` + `clear`。**只要跑过一帧，画面就不可能是纯黑**。
+  - 所以：**纯黑/页面底色 = 一帧都没跑**；`0x33302e` 灰褐 = 跑了帧但世界没画出来。
+- **定位**：诊断面板里 `帧数`、`帧驱动 已跑 N/M`、`状态 boot/title` 三项一对照就出来了：
+  - `已跑 0/0` → 帧循环压根没启动（见坑 4、5）
+  - `已跑 0/N` → rAF 派发了但回调没回来（见坑 5）
+  - `帧数在涨、状态停在 boot` → boot 循环里某步抛错（看"异常"那几行）
+- **修法**：把这三项做进**页面常驻诊断面板**，别再靠猜。
+
+### 坑 4｜`canvas.requestAnimationFrame` 可能不回调
+- **现象**：`start()` 正常返回，画面不动，无报错。
+- **根因**：不同基础库/机型对 webgl canvas 的 rAF 支持有差异（有的只对 `type="2d"` 稳）。
+- **修法**：**看门狗**——2.5s 内 `app.stats.frames === 0` 就自动把驱动从 `canvas.requestAnimationFrame` 换成 `setTimeout(16)`，并用 `loopGen` 代号作废旧回调，避免双循环。
+- **验证**：诊断面板 `帧驱动 timer` 且 `已跑` 持续增长，说明看门狗救回来了。
+
+### 坑 5｜three.js 需要 `canvas.addEventListener`
+- **现象**：`canvas.addEventListener is not a function`（构造 `WebGLRenderer` 时）。
+- **根因**：three 会给 canvas 绑 `webglcontextlost/restored`，小程序节点没有 DOM 监听器。
+- **修法**：拿到节点后立刻补 `addEventListener/removeEventListener` 空实现（**只防报错，不参与逻辑**）。
+
+### 坑 6｜GL 属性没传，画面透明/发黑
+- **现象**：能跑帧，但画面像蒙了一层。
+- **根因**：`canvas.getContext('webgl')` 默认 `alpha: true`，与引擎 tier C（forward、不透明、抗锯齿）的假设不一致。
+- **修法**：显式 `getContext('webgl', { alpha:false, depth:true, stencil:false, antialias:true, premultipliedAlpha:false, preserveDrawingBuffer:false })`，失败再退到无属性。
+- **注意**：属性只能在**第一次** `getContext` 时定，之后再传无效——所以必须在建 renderer 之前定好。
+
+### 坑 7｜离屏 2D 画布不存在 → UI 文字/路牌全无，且可能整帧抛错
+- **背景**：`ui.js`（HUD/标题）、`props/signs.js`（路牌图集）、`vegetation/paint.js`（笔触贴图）都要 2D canvas 画。小程序里对应 `wx.createOffscreenCanvas({type:'2d'})`。
+- **根因**：个别环境 `createOffscreenCanvas` 不可用，或返回的对象 `getContext('2d')` 为 null → `g.fillText` 之类在**每帧**抛错 → 帧循环在 `ui.update()` 处中断，**永远走不到 renderOverlay** → 纯黑。
+- **修法（三道）**：
+  1. 平台层 `makeOffscreen` 先试 `type:'2d'`，再试普通参数，**必须验证 `getContext('2d')` 非空**才认；结果缓存成 `canvas2dMode`。
+  2. 拿不到就**返回 null**（让调用方显式失败），不要返回"假 canvas"——假 canvas 会在 `gl.texImage2D` 处炸，更难查。
+  3. 页面在 `start()` **之前**做同样的 `_probe2d()` 自检（连 `getImageData` 一起验），不通过就直接给明确文案，不走下去。
+- **验证**：诊断面板 `离屏2D OK/不可用`。
+
+### 坑 8｜esbuild 打出来的 bundle 导出丢了
+- **现象**：`require('bundle.js')` 拿到空对象，`start` 是 undefined。
+- **根因**：入口文件里混用 `require` 和 `export`，esbuild 按 CJS 处理整个文件，`export` 被 tree-shake 掉。
+- **修法**：**不依赖 CJS 导出**——bundle 执行时把 `start` 挂到 `GameGlobal`（小程序全局）上，页面从全局取 `__duskStart`，并用 `verify_migration.py` 断言 bundle 里零外部 require。
+
+### 坑 9｜旧版开发者工具的 preview 卡死（不是代码问题）
+- **现象**：`cli preview` 停在 `Fetching AppID permissions` 或编译阶段不动，IDE 日志有 `GPU process exited unexpectedly: exit_code=5`。
+- **根因**：本机工具版本（v1.06，2024-07）远低于官方最低兼容线（2.02.2607152）。
+- **修法**：preview 拿不到就算了，**以 `upload` 为准**（上传路径可用）；画面问题用页面内诊断面板定位，别跟 GUI 死磕。
+
+### 坑 10｜`Fetching AppID permissions` 卡死 / 上传超时
+- **根因**：系统代理（`127.0.0.1:xxxxx`）让旧版工具的权限校验与上传请求失败。
+- **修法（亲测有效，稳定复现）**：
+  1. 完全退出开发者工具（所有进程）；
+  2. `env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy -u ALL_PROXY -u all_proxy <cli> upload ...`；
+  3. IDE 由 CLI 拉起会继承干净环境，权限校验与上传一次过（本机 4 分钟走完 8.5MB 工程）。
+
+---
+
+## 3. 加载进度条契约（可复用）
+
+**原则**：进度必须由**真实阶段**驱动，不能是假动画；否则"卡住"和"在加载"分不清。
+
+| 进度 | 阶段文案 | 数据来源 |
+|---|---|---|
+| 6% | 读取画布 | 开始 SelectorQuery |
+| 16% | 初始化 WebGL | 拿到 canvas 节点，已设 width/height |
+| 30% | 加载游戏引擎 | 开始 `require(bundle)`（首次 200～600ms） |
+| 44% | 准备渲染环境 | require 完成 + 离屏 2D 自检通过 |
+| 52% | 画出山谷 | `start()` 返回，进入 boot |
+| 52→74% | 画出山谷 | `app.world.streamer.stats.built`（已铺地形块数）|
+| 80% | 编译着色器 | `streamer.settled(110)` 为真 |
+| 94% | 渲染首帧 | 已离开 boot，帧数尚未到 3 |
+| 100% | 就绪 | `state !== 'boot' && frames >= 3` → 380ms 后隐藏 |
+
+**三条看门狗**（缺一不可）：
+1. 2.5s 零帧 → 换 rAF 驱动（坑 4）
+2. 6s 零帧 → 加载层直接提示"点诊断看原因"
+3. 25s 未就绪 → 强制放行隐藏加载层（让用户先看到画面，别死等）
+   另有 12s 进度停滞提示（区分"慢"和"坏"）。
+
+**进度只增不减**：`pct = Math.max(上次, 新值)`，视觉上不倒退。
+
+---
+
+## 4. 诊断面板契约（可复用）
+
+一行一条，纯文本，抄进任何 WebGL 页面都能用：
+
+```
+进度 62% · 画出山谷
+画布 390×844 css / 487×1055 px @2
+WebGL WebGL 1.0 (OpenGL ES 2.0) / Adreno (TM) 640
+层级 C · 画质 low · maxTex 16384
+扩展 实例化✓ 导数✓ 半浮点✗
+帧驱动 canvas · 已跑 128/129
+帧数 128 · fps 58
+状态 boot
+地形 已建 96 · 队列 12
+离屏2D OK · 引擎耗时 380ms
+— 异常 1 条 —
+· frame: xxx is not a function
+```
+
+取数位置：`app.engine.tier / .quality.name / .caps`、`app.stats.frames/.fps`、`app.game.state`、`app.world.streamer.stats`、`app.errors`（createApp 内部把每帧异常都收进去了），页面自己再叠 `wx.onError` / `wx.onUnhandledRejection`。
+
+---
+
+## 5. 回归验证清单
+
+```bash
+# 游戏核心（33 项）+ 平台适配层（9 项）
+cd toward-dusk && node --test tests/*.test.js && node --test tests/miniprogram-platform.test.mjs
+
+# bundle 冒烟（mock canvas/GL，跑真实 bundle 的 boot/帧/触摸/卸载）
+node tests/miniprogram-integration.mjs <bundle 绝对路径>
+
+# 结构一致性（50 项：分包、入口位置、进度层、诊断、bundle 自包含、体积）
+python verify_migration.py
+```
+
+---
+
+## 6. 版本与回滚
+
+| 版本 | 内容 | 回滚基线 |
+|---|---|---|
+| `v1.63.0-toward-dusk` | 首次接入：分包 + 首页入口 | `90e1db992011d4769996760a3b4571f15fa9e4b9` |
+| `v1.64.0-dusk-loading` | 加载进度层 + 自诊断 + rAF 看门狗 + 离屏 2D 加固 | 上一版 tag |
+
+回滚：`git checkout <tag> && git reset --hard <tag>`（或按 tag 重新上传体验版）。

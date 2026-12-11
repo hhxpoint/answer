@@ -39,6 +39,44 @@
 
 ## 二、小程序版本历史
 
+### 1.64.0 · 2026-12-11 · 一路向晚：加载进度条 + 运行自诊断 + 渲染链路加固
+
+- **类型**：稳定性修复 / 可观测性
+- **现象**：1.63.0 上传成功后，入口可点、页面能进，但游戏画面没有加载出来（黑屏），日志仅有
+  `removeTextView:fail:remove view failed` 之类的 worker 报错，无法判断是「慢」还是「坏」。
+- **摘要**：给承载页补上**真实阶段驱动的加载进度条**与**常驻自诊断面板**，并针对小程序 WebGL 的
+  四个环境差异（无 DOM、无 window/document、rAF 可能不回调、无离屏 2D 画布）逐项加固。
+- **结果**：黑屏不再靠猜——进度层直接显示卡在哪一步，诊断面板给出帧数/帧驱动/状态/异常原文。
+
+#### 关键改动
+
+| 文件 | 改动 |
+|---|---|
+| `packageDusk/pages/play/play.wxml` | 新增加载层（月亮 + 进度条 + 阶段 + 百分比 + 提示）、常驻「诊断」胶囊、诊断面板；加载层与诊断面板用 `hidden` 切换（避免 `wx:if` 增删节点触发 `removeTextView` 报错） |
+| `packageDusk/pages/play/play.wxss` | 新增黄昏渐变加载层、暖光进度条（`width:{{pct}}%` + 光点）、诊断面板、失败兜底样式 |
+| `packageDusk/pages/play/play.js` | 重写为「阶段机 + 看门狗 + 诊断」：进度由游戏真实状态反推（地形块数 / `settled(110)` / boot→title / 帧数）；rAF 看门狗 2.5s 零帧自动切 `setTimeout` 驱动（`loopGen` 代号防双循环）；`wx.onError` / `onUnhandledRejection` 捕获；`app.errors` 直接浮到加载层；GL 属性显式传 `alpha:false, antialias:true`；离屏 2D 画布 `_probe2d()` 预检，不通过直接给明确文案 |
+| `packageDusk/engine/bundle.js` | 重新构建（平台层离屏画布加固） |
+| `packageDusk/engine/platform.source.js` | `createCanvas` 改为「先试 `type:'2d'`、再试普通参数、必须 `getContext('2d')` 非空才认」，结果缓存；拿不到返回 `null` 让调用方显式失败（假 canvas 会在 `texImage2D` 处炸得更难查）；新增 `platform.diag()` |
+| `docs/dusk-debug-notes.md` | **新增**：10 个踩坑的现象→根因→修法→验证，含加载进度条契约、诊断面板契约、回归清单、版本回滚表（可直接抽成 skill） |
+
+#### 三条看门狗（黑屏自愈 / 自证）
+
+1. 启动后 2.5s 一帧都没跑 → 判定 `canvas.requestAnimationFrame` 不回调，自动切 `setTimeout(16)` 驱动继续跑；
+2. 6s 仍零帧 → 加载层直接提示「点诊断看原因」，不再让用户对黑屏猜；
+3. 25s 未就绪 → 强制放行隐藏加载层，先让用户看到画面；
+   另有 12s 进度停滞提示，用来区分「机器慢」与「真的坏了」。
+
+#### 验收方式
+
+- 游戏核心 33 个单测 + 平台适配层 9 个单测全通过（后者新增「离屏画布不可用时返回 null」契约）。
+- bundle 冒烟通过：`boot OK / 12 帧 / 触摸 OK / 卸载 OK`。
+- 结构校验 **50/50** 通过（新增 14 条：进度层 `hidden`、进度条绑定、阶段文案、诊断面板、rAF 看门狗、驱动代号、离屏预检、错误捕获、诊断字段、`disableScroll`）。
+- 微信开发者工具 CLI 上传体验版 `1.64.0`。
+
+#### 回滚
+
+回退到 `v1.63.0-toward-dusk`（首次接入版本）。
+
 ### 1.63.0 · 2026-12-11 · 首页新增「一路向晚」休闲跑酷入口（独立分包）
 
 - **类型**：新功能 / 休闲游戏接入

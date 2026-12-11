@@ -1,4 +1,4 @@
-/* 一路向晚：画布铺满可用区域，禁止滚动 */
+/* 一路向晚：画布铺满，加载层为黄昏色调，进度条是「暖光」视觉 */
 .dusk-wrap {
   position: relative;
   width: 100vw;
@@ -13,7 +13,152 @@
   display: block;
 }
 
-/* 启动失败兜底（正常不显示） */
+/* ===== 加载进度层 ===== */
+.dusk-loading {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #f7d9a8 0%, #e2a3a8 42%, #8f7fa8 76%, #3a3350 100%);
+  color: #4a3327;
+}
+
+.dusk-moon {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 34%, #fffdf5, #ffe6b8 62%, #f0c98c 100%);
+  box-shadow: 0 0 60rpx rgba(255, 226, 178, 0.85);
+  margin-bottom: 40rpx;
+}
+
+.dusk-loading-title {
+  font-size: 52rpx;
+  font-weight: 700;
+  letter-spacing: 8rpx;
+  color: #4a3327;
+  text-shadow: 0 2rpx 8rpx rgba(255, 255, 255, 0.35);
+}
+
+.dusk-loading-sub {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: #6d5240;
+  opacity: 0.82;
+  letter-spacing: 2rpx;
+}
+
+.dusk-bar {
+  position: relative;
+  margin-top: 64rpx;
+  width: 460rpx;
+  height: 12rpx;
+  border-radius: 999rpx;
+  background: rgba(74, 51, 39, 0.18);
+  overflow: visible;
+}
+
+.dusk-bar-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 12rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, #ffb877, #ff8f6e 60%, #e2708a 100%);
+  box-shadow: 0 0 16rpx rgba(255, 150, 110, 0.75);
+  transition: width 0.28s ease-out;
+}
+
+.dusk-bar-glow {
+  position: absolute;
+  top: -10rpx;
+  width: 32rpx;
+  height: 32rpx;
+  margin-left: -16rpx;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 214, 160, 0.95), rgba(255, 214, 160, 0));
+  transition: left 0.28s ease-out;
+}
+
+.dusk-loading-row {
+  margin-top: 26rpx;
+  width: 460rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dusk-stage { font-size: 26rpx; color: #4a3327; letter-spacing: 1rpx; }
+.dusk-pct { font-size: 26rpx; color: #6d5240; font-weight: 600; }
+
+.dusk-detail {
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  color: #6d5240;
+  opacity: 0.72;
+  min-height: 30rpx;
+}
+
+.dusk-warn {
+  margin-top: 22rpx;
+  max-width: 560rpx;
+  font-size: 22rpx;
+  color: #7a2f2f;
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: 14rpx;
+  padding: 10rpx 18rpx;
+  line-height: 1.5;
+}
+
+/* ===== 诊断 ===== */
+.dusk-diag-btn {
+  position: absolute;
+  right: 24rpx;
+  bottom: 40rpx;
+  padding: 10rpx 24rpx;
+  font-size: 22rpx;
+  color: rgba(255, 250, 240, 0.9);
+  background: rgba(40, 32, 46, 0.55);
+  border: 1rpx solid rgba(255, 250, 240, 0.28);
+  border-radius: 999rpx;
+  z-index: 20;
+}
+
+.dusk-diag {
+  position: absolute;
+  left: 24rpx;
+  right: 24rpx;
+  bottom: 110rpx;
+  max-height: 62vh;
+  background: rgba(24, 20, 30, 0.92);
+  border: 1rpx solid rgba(255, 250, 240, 0.22);
+  border-radius: 20rpx;
+  padding: 18rpx 20rpx;
+  z-index: 21;
+}
+
+.dusk-diag-head {
+  font-size: 22rpx;
+  color: rgba(255, 250, 240, 0.7);
+  margin-bottom: 10rpx;
+}
+
+.dusk-diag-body { max-height: 54vh; }
+
+.dusk-diag-text {
+  font-size: 20rpx;
+  line-height: 1.65;
+  color: #f2ece2;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* ===== 失败兜底 ===== */
 .dusk-error {
   position: absolute;
   left: 0;
@@ -26,15 +171,22 @@
   justify-content: center;
   background: linear-gradient(180deg, #f3c98a 0%, #c98fa4 55%, #6f6f9c 100%);
   color: #3c2c24;
+  z-index: 30;
 }
 .dusk-error-icon { font-size: 96rpx; margin-bottom: 24rpx; }
 .dusk-error-title { font-size: 38rpx; font-weight: 700; }
-.dusk-error-sub { font-size: 26rpx; opacity: 0.8; margin-top: 12rpx; padding: 0 60rpx; text-align: center; }
+.dusk-error-sub { font-size: 26rpx; opacity: 0.82; margin-top: 12rpx; padding: 0 60rpx; text-align: center; line-height: 1.6; }
 .dusk-error-btn {
-  margin-top: 48rpx;
+  margin-top: 44rpx;
   font-size: 30rpx;
   color: #5a3a4a;
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.92);
   border-radius: 999rpx;
   padding: 16rpx 56rpx;
+}
+.dusk-error-link {
+  margin-top: 28rpx;
+  font-size: 24rpx;
+  text-decoration: underline;
+  opacity: 0.75;
 }

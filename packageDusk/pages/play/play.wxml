@@ -1,4 +1,6 @@
-<!-- 一路向晚 · 无尽跑酷（three.js WebGL，作为小程序独立分包运行） -->
+<!-- 一路向晚 · 无尽跑酷（three.js WebGL，独立分包运行）
+     结构：canvas 在下 → 加载进度层压在上面（WXML 先于 WebGL 出现，所以一进页面就有进度条）→ 诊断面板 → 失败兜底。
+     说明：进度层用 hidden 切换而不是 wx:if，避免节点反复增删（小程序 canvas 页面里 wx:if 增删容易触发 removeTextView 报错）。 -->
 <view class="dusk-wrap">
   <canvas
     type="webgl"
@@ -10,11 +12,41 @@
     bindtouchcancel="onTouchCancel"
   ></canvas>
 
-  <!-- 启动失败提示（正常启动时隐藏） -->
-  <view wx:if="{{failed}}" class="dusk-error">
+  <!-- 加载进度层：进来第一眼就能看到，用来区分「慢」和「坏」 -->
+  <view class="dusk-loading" hidden="{{!loading}}">
+    <view class="dusk-moon"></view>
+    <view class="dusk-loading-title">一路向晚</view>
+    <view class="dusk-loading-sub">拾光点灯 · 天就跟着晚下来</view>
+
+    <view class="dusk-bar">
+      <view class="dusk-bar-fill" style="width:{{pct}}%"></view>
+      <view class="dusk-bar-glow" style="left:{{pct}}%"></view>
+    </view>
+
+    <view class="dusk-loading-row">
+      <text class="dusk-stage">{{stage}}</text>
+      <text class="dusk-pct">{{pct}}%</text>
+    </view>
+    <view class="dusk-detail">{{detail}}</view>
+    <view class="dusk-warn" wx:if="{{warn}}">{{warn}}</view>
+  </view>
+
+  <!-- 常驻「诊断」小胶囊：任何时候都能点开看真实运行状态 -->
+  <view class="dusk-diag-btn" bindtap="toggleDiag">{{showDiag ? '收起' : '诊断'}}</view>
+
+  <view class="dusk-diag" wx:if="{{showDiag}}">
+    <view class="dusk-diag-head">运行诊断（点右上角收起）</view>
+    <scroll-view class="dusk-diag-body" scroll-y="true">
+      <text class="dusk-diag-text">{{diag}}</text>
+    </scroll-view>
+  </view>
+
+  <!-- 启动失败兜底 -->
+  <view class="dusk-error" wx:if="{{failed}}">
     <view class="dusk-error-icon">🌙</view>
     <view class="dusk-error-title">山谷没能画出来</view>
-    <view class="dusk-error-sub">{{errorMsg || '请退出重进，或检查是否支持 WebGL'}}</view>
+    <view class="dusk-error-sub">{{errorMsg || '请退出重进，或确认设备支持 WebGL'}}</view>
     <button class="dusk-error-btn" bindtap="retry">再试一次</button>
+    <view class="dusk-error-link" bindtap="toggleDiag">查看诊断信息</view>
   </view>
 </view>
