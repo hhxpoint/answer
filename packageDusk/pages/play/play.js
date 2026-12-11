@@ -734,11 +734,12 @@ Page({
           this.setData({ rankLoading: false, rankErr: '榜单暂时拉不到，网络好一点再看看' });
           return;
         }
+        const meId = res.me ? res.me.id : 0;
         this.setData({
           rankLoading: false,
           rankErr: '',
-          rankList: (res.list || []).map((x) => this._decorate(x)),
-          rankMe: res.me ? this._decorate(res.me) : null,
+          rankList: (res.list || []).map((x) => this._decorate(x, meId)),
+          rankMe: res.me ? this._decorate(res.me, meId) : null,
           rankTotal: res.total || 0,
         });
       })
@@ -752,7 +753,7 @@ Page({
   },
 
   /** 补全展示字段：头像转绝对地址、无头像时用昵称首字占位 */
-  _decorate(row) {
+  _decorate(row, meId) {
     const r = row || {};
     let avatarUrl = '';
     try {
@@ -761,13 +762,18 @@ Page({
       avatarUrl = '';
     }
     const nickname = String(r.nickname || '').trim() || '旅人';
+    const rank = Math.max(0, Math.floor(Number(r.rank) || 0));
+    // 判断全部在 JS 里算好，模板只做三元取字符串：
+    // WXML 属性里出现 < 和 === 在个别版本的基础库/编译器上会解析异常。
     return {
       id: r.id,
-      rank: r.rank,
+      rank: rank,
       nickname: nickname,
       dist: Math.max(0, Math.floor(Number(r.dist) || 0)),
       avatarUrl: avatarUrl,
       initial: nickname.slice(0, 1),
+      top: rank > 0 && rank < 4,
+      mine: !!(meId && r.id === meId),
     };
   },
 

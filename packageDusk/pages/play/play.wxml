@@ -81,11 +81,7 @@
       <view class="dusk-rank-hint" wx:if="{{rankLoading}}">正在点灯，稍等…</view>
       <view class="dusk-rank-hint is-err" wx:elif="{{rankErr}}">{{rankErr}}</view>
       <view class="dusk-rank-hint" wx:elif="{{!rankList.length}}">还没有人在这里留下足迹</view>
-      <view
-        class="dusk-rank-item {{item.rank <= 3 ? 'is-top' : ''}} {{rankMe && item.id === rankMe.id ? 'is-me' : ''}}"
-        wx:for="{{rankList}}"
-        wx:key="id"
-      >
+      <view wx:for="{{rankList}}" wx:key="id" class="dusk-rank-item {{item.top ? 'is-top' : ''}} {{item.mine ? 'is-me' : ''}}">
         <text class="dusk-rank-no">{{item.rank}}</text>
         <image class="dusk-rank-avatar" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill"></image>
         <view class="dusk-rank-avatar is-ph" wx:else>{{item.initial}}</view>
