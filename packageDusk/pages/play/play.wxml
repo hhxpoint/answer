@@ -32,12 +32,66 @@
   </view>
 
   <!-- 常驻「诊断」小胶囊：任何时候都能点开看真实运行状态 -->
-  <view class="dusk-diag-btn" bindtap="toggleDiag">{{showDiag ? '收起' : '诊断'}}</view>
+  <view class="dusk-diag-btn {{barShow && !rankOpen ? 'is-lifted' : ''}}" bindtap="toggleDiag">{{showDiag ? '收起' : '诊断'}}</view>
 
   <view class="dusk-diag" wx:if="{{showDiag}}">
     <view class="dusk-diag-head">运行诊断（点右上角收起）</view>
     <scroll-view class="dusk-diag-body" scroll-y="true">
       <text class="dusk-diag-text">{{diag}}</text>
+    </scroll-view>
+  </view>
+
+  <!-- ===== 结算条：跑完才出现，贴底放，避开「轻触再走一程」与分享按钮 ===== -->
+  <view class="dusk-rb" hidden="{{!barShow || rankOpen}}" bindtap="openRank">
+    <view class="dusk-rb-left">
+      <text class="dusk-rb-dist">{{barDist}}</text>
+      <text class="dusk-rb-unit">米</text>
+      <text class="dusk-rb-tag is-new" wx:if="{{barNewBest}}">新纪录</text>
+      <text class="dusk-rb-tag is-up" wx:elif="{{barDelta > 0}}">↑{{barDelta}}</text>
+    </view>
+    <view class="dusk-rb-right">
+      <text class="dusk-rb-rank" wx:if="{{barRank}}">第 {{barRank}} 名</text>
+      <text class="dusk-rb-rank is-muted" wx:elif="{{barPending}}">统计中…</text>
+      <text class="dusk-rb-rank is-muted" wx:else>看榜</text>
+      <text class="dusk-rb-arrow">›</text>
+    </view>
+  </view>
+
+  <!-- ===== 半屏榜单 ===== -->
+  <view class="dusk-rank-mask" hidden="{{!rankOpen}}" bindtap="closeRank" catchtouchmove="noop"></view>
+  <view class="dusk-rank-sheet" hidden="{{!rankOpen}}">
+    <view class="dusk-rank-grip"></view>
+    <view class="dusk-rank-head">
+      <view class="dusk-rank-head-left">
+        <text class="dusk-rank-title">里程榜</text>
+        <text class="dusk-rank-sub" wx:if="{{rankTotal}}">{{rankTotal}} 位旅人</text>
+      </view>
+      <text class="dusk-rank-close" bindtap="closeRank">收起</text>
+    </view>
+
+    <view class="dusk-rank-me" wx:if="{{rankMe}}">
+      <view class="dusk-rank-me-row">
+        <text class="dusk-rank-me-label">我的最好</text>
+        <text class="dusk-rank-me-dist">{{rankMe.dist}} 米</text>
+        <text class="dusk-rank-me-rank">第 {{rankMe.rank}} 名</text>
+      </view>
+    </view>
+
+    <scroll-view class="dusk-rank-list" scroll-y="true">
+      <view class="dusk-rank-hint" wx:if="{{rankLoading}}">正在点灯，稍等…</view>
+      <view class="dusk-rank-hint is-err" wx:elif="{{rankErr}}">{{rankErr}}</view>
+      <view class="dusk-rank-hint" wx:elif="{{!rankList.length}}">还没有人在这里留下足迹</view>
+      <view
+        class="dusk-rank-item {{item.rank <= 3 ? 'is-top' : ''}} {{rankMe && item.id === rankMe.id ? 'is-me' : ''}}"
+        wx:for="{{rankList}}"
+        wx:key="id"
+      >
+        <text class="dusk-rank-no">{{item.rank}}</text>
+        <image class="dusk-rank-avatar" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill"></image>
+        <view class="dusk-rank-avatar is-ph" wx:else>{{item.initial}}</view>
+        <text class="dusk-rank-name">{{item.nickname}}</text>
+        <text class="dusk-rank-dist">{{item.dist}} 米</text>
+      </view>
     </scroll-view>
   </view>
 
