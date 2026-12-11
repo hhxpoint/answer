@@ -124,6 +124,31 @@
   小程序里 `SelectorQuery.exec`、`createSelectorQuery` 的 `in()`、`canvas.getContext`、
   `wx.getSetting` 都可能"不回来"。没有超时的等待 = 用户看到一个永远不动的 0%。
 
+### 坑 12｜CLI 上传的登录态与端口陷阱（`code 10` / `wait IDE port timeout` / Upload 僵死）
+- **现象**：用户在 IDE 图形界面里已登录（右上角有头像、模拟器正常运行），CLI 上传仍报
+  `Error: 需要重新登录 (code 10)`。
+- **根因**：CLI 为了上传会**另外拉起一个 IDE 实例**，它与用户手动打开的窗口**不共享登录 session**。
+  虽然登录凭据写在本地 userData，但 CLI 实例在用户登录**之前**就已启动，内存里的 session 仍是未登录，
+  重启后才能读到。
+- **附带陷阱（会把人带偏）**：CLI 启动时会先探测一个**残留端口**并报
+  `IDE may already started at port 45623, trying to connect` → `wait IDE port timeout`。
+  此时即使显式传 `--port 39460` 指向用户已开服务端口的窗口，它仍固执去连残留端口而超时。
+  清理残留端口记录比重试更有效，最干脆的做法是**全关再拉**。
+- **修法（本次实测可复现，按顺序）**：
+  1. `taskkill /IM wechatdevtools.exe /F`，确认 `tasklist` 里的剩余进程数为 **0**；
+  2. 用 CLI 重新 `upload`（它会拉起新实例，端口不再被残留记录带偏）；
+  3. 若仍 `code 10`，用 `cli login -f image -o <png> -r <json>` 出二维码，
+     用户扫码后输出会从 `waiting for scan and login` 变成 `√ login`（本次 23 秒完成）；
+  4. 立刻再跑同一条 `upload` —— 登录态此时在新实例内存里有效，可直接上传成功。
+- **另一个必须认识的故障：Upload 阶段僵死**。表现为 `- Upload` 之后**20 分钟零输出**。
+  判据：主进程 **CPU 3 秒内增量 0**，且只剩一条到腾讯服务器的 `443` 连接（`Established`）。
+  这说明 TCP 连接没断但服务端不回应，**不是包太大**（同工程正常上传 3～4 分钟）。
+  修法：终止任务 → 全关 IDE → 重新 upload（本次重试 **3 分钟**成功）。
+- **验证**：`√ upload` + 包体积表；本次 `1.64.1` 总包 8.5MB / 主包 856.1KB / `packageDusk` 1.2MB。
+- **可选的长期解法**：IDE 设置 → 安全设置 → 开启「服务端口」（记下端口号），
+  CLI 加 `--port <端口>` 即可连 GUI 已登录窗口，日常不用再扫码。
+  但遇到残留端口记录时仍需按上面的"全关再拉"处理。
+
 ---
 
 ## 3. 加载进度条契约（可复用）

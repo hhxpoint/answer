@@ -107,7 +107,7 @@
   - 场景 B（全部挂住）：**6813ms** 明确失败，共 18 轮，错误信息含 `timeout`。
 - `python verify_migration.py`：结构校验 **50/50** 通过。
 - `node tests/profile-guard.test.js`：`GUARD_OK`。
-- 微信开发者工具 CLI 上传体验版 `1.64.1`。
+- 微信开发者工具 CLI 上传体验版 `1.64.1` **成功**：总包 **8.5 MB**（8,945,800 B）、主包 **856.1 KB**（876,601 B）、`packageDusk` **1.2 MB**（1,235,220 B），未超限。
 
 #### 回滚
 
