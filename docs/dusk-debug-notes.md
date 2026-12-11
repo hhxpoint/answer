@@ -184,6 +184,46 @@
 
 ---
 
+### 坑 14｜WXML 属性里的 `<=` / `===` 让编译器静默崩溃；IDE 端口记录残留
+
+做里程榜（1.64.2）发布时连续卡了两道，都不给有用信息。
+
+**14a. `native child process exit: code(5)` —— 模板表达式**
+- **现象**：`cli upload` 在 `compile_start` 阶段立刻失败（8 秒内），报
+  `code: 10` + `native child process exit: code(5), signal(null)`，**没有任何行号或文件名**；
+  换成 `cli preview` 更糟——直接挂死 7 分多钟无输出。
+- **定位**：`git show` 回退 `play.wxml` 到上一版后编译立刻通过（upload 越过 `compile_start` 继续上传），
+  说明问题就在 WXML。把候选写法逐个收敛后重传通过。
+- **根因**：`class="... {{item.rank <= 3 ? 'is-top' : ''}} {{rankMe && item.id === rankMe.id ? 'is-me' : ''}}"`。
+  属性值里的 `<`（XML 规范禁止属性值出现 `<`）加上 `===`，命中编译器解析缺陷，**子进程直接崩**，
+  错误被吞成 `code(5)`。
+- **修法**：判断一律在 JS 里算好，模板只做「取字段」：
+  ```js
+  // _decorate() 里
+  top: rank > 0 && rank < 4,
+  mine: !!(meId && r.id === meId),
+  ```
+  ```xml
+  <view wx:for="{{rankList}}" wx:key="id" class="dusk-rank-item {{item.top ? 'is-top' : ''}} {{item.mine ? 'is-me' : ''}}">
+  ```
+- **判据**：换个页面/换个写法就过 ⇒ 是模板表达式问题，不是包体、不是网络、不是登录。
+- **注意**：项目里别的页面确实有 `{{a < b}}` 的先例（`listen.wxml`），所以这条不是"绝对不能写"，
+  而是"**在遇到 `code(5)` 时优先怀疑它**"。稳妥做法就是**模板里只留取字段，不做比较**。
+
+**14b. `IDE may already started at port N` → `wait IDE port timeout`**
+- **现象**：`taskkill` 杀光 IDE 后，CLI 仍坚持连一个已经不存在的端口，`--port` 参数被忽略，
+  每次都以 `wait IDE port timeout` 失败。`坑 12` 里"全关再拉"这次失效了。
+- **根因**：IDE 把**上次的服务端口**记在本地存储里，CLI 读到就认定"IDE 还活着"，于是只连不启。
+  位置：
+  `%LOCALAPPDATA%\微信开发者工具\User Data\<hash>\WeappLocalData\ls_*.json` 与
+  `localstorage_*.json` 里的 `security.port`。
+- **修法**：这两个文件里删掉 `security.port` 键（先备份），CLI 就会重新拉起 IDE 并自选端口。
+  本次删掉后立刻恢复，且**登录态没丢**（`islogin` 仍 `true`，不用重新扫码）。
+- **顺带**：`cli preview` 走到 `- Preview` 后挂死，属于网络（servicewechat.com）侧的问题，
+  **不能用来判断编译是否通过**；要快速判断编译，用 `cli upload`——编译失败会在 10 秒内返回。
+
+---
+
 ## 3. 加载进度条契约（可复用）
 
 **原则**：进度必须由**真实阶段**驱动，不能是假动画；否则"卡住"和"在加载"分不清。

@@ -125,6 +125,17 @@
 - 服务端自测（服务器上直跑）：**24 项全部通过**，含迁移生效、无 token 401、并列名次稳定性、脏数据拒绝
 - `python verify_migration.py`：结构校验通过（新增里程榜 8 项）
 - `node tests/dusk-canvas-query.test.js`、`node tests/profile-guard.test.js`：回归通过
+- 微信开发者工具 CLI 上传体验版 `1.64.2` **成功**：总包 **8.5 MB**（8,956,625 B）、主包 **857.7 KB**（878,273 B）、
+  `packageDusk` **1.2 MB**（1,244,373 B），未超限。
+
+#### 发布过程中踩的两个坑（已沉淀为坑 14）
+
+1. **模板属性里的 `<=` / `===` 会让编译器子进程直接崩溃**：表现为上传报
+   `code 10 / native child process exit: code(5)`，没有任何行号，`preview` 更是直接挂死。
+   把判断移到 JS 里预计算成布尔字段（`item.top` / `item.mine`）后一次通过。
+2. **IDE 本地存储的 `security.port` 残留**会让 CLI 认为 IDE 还活着、拒绝重新拉起
+   （`IDE may already started at port N` → `wait IDE port timeout`），
+   `--port` 参数也被忽略。清掉该记录后恢复正常。
 
 #### 数据现状
 
