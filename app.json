@@ -1,0 +1,271 @@
+{
+  "lazyCodeLoading": "requiredComponents",
+  "requiredPrivateInfos": [
+    "getLocation",
+    "startLocationUpdate",
+    "onLocationChange"
+  ],
+  "permission": {
+    "scope.userLocation": {
+      "desc": "获取位置信息用于天气服务和运动记录"
+    },
+    "scope.camera": {
+      "desc": "需要摄像头进行识别"
+    }
+  },
+  "componentPlaceholder": {},
+  "pages": [
+    "pages/index/index",
+    "pages/welcome/welcome",
+    "pages/search/search",
+    "pages/quiz/quiz",
+    "pages/calc/calc",
+    "pages/user/user",
+    "pages/loginscan/loginscan",
+    "pages/about/about",
+    "pages/process/process",
+    "pages/emotion-analysis/emotion-analysis",
+    "pages/emotion-history/emotion-history"
+  ],
+  "subPackages": [
+    {
+      "root": "packageTrade",
+      "pages": [
+        "pages/home/home",
+        "pages/list/list",
+        "pages/detail/detail",
+        "pages/estimate/estimate",
+        "pages/poster/poster",
+        "pages/my/my",
+        "pages/sources/sources",
+        "pages/share/share"
+      ]
+    },
+    {
+      "root": "packageRecipe",
+      "pages": [
+        "pages/home/home",
+        "pages/detail/detail",
+        "pages/fridge/fridge",
+        "pages/favorites/favorites",
+        "pages/sources/sources"
+      ]
+    },
+    {
+      "root": "packageCouple",
+      "pages": [
+        "pages/spaces/spaces",
+        "pages/create/create",
+        "pages/join/join",
+        "pages/home/home",
+        "pages/bind/bind",
+        "pages/chat/chat",
+        "pages/profile/profile",
+        "pages/timeline/timeline",
+        "pages/timeline-edit/timeline-edit",
+        "pages/anniversary/anniversary",
+        "pages/anniversary-edit/anniversary-edit",
+        "pages/listen/listen",
+        "pages/draw-guess/draw-guess",
+        "pages/gomoku/gomoku",
+        "pages/intro/intro"
+      ]
+    },
+    {
+      "root": "packagepdf",
+      "pages": [
+        "pages/hash/hash",
+        "pages/lab/lab",
+        "pages/puzzle/puzzle",
+        "pages/img2pdf/img2pdf",
+        "pages/memo/memo"
+      ]
+    },
+    {
+      "root": "packagetoken",
+      "pages": [
+        "pages/word/word",
+        "pages/algorithm/algorithm",
+        "pages/exam/exam"
+      ]
+    },
+    {
+      "root": "packageWeather",
+      "pages": [
+        "pages/weather/weather"
+      ]
+    },
+    {
+      "root": "chess",
+      "pages": [
+        "pages/chess/chess",
+        "pages/lobby/lobby",
+        "pages/user_info/user_info"
+      ]
+    },
+    {
+      "root": "resume",
+      "pages": [
+        "pages/resume/resume",
+        "pages/edit/edit",
+        "pages/preview/preview"
+      ]
+    },
+    {
+      "root": "bitcoin",
+      "pages": [
+        "pages/bitcoin/bitcoin",
+        "pages/news-detail/news-detail"
+      ]
+    },
+    {
+      "root": "particle",
+      "pages": [
+        "pages/t"
+      ]
+    },
+    {
+      "root": "course",
+      "pages": [
+        "pages/course/course",
+        "pages/course-copy/course-copy"
+      ]
+    },
+    {
+      "root": "packageSport",
+      "pages": [
+        "pages/sport/sport",
+        "pages/history/history",
+        "pages/detail/detail",
+        "pages/achievements/achievements"
+      ]
+    },
+    {
+      "root": "packageGithub",
+      "pages": [
+        "pages/journal/journal",
+        "pages/article/article",
+        "pages/conference/conference",
+        "pages/translate/translate"
+      ]
+    },
+    {
+      "root": "packageAI",
+      "name": "ai",
+      "pages": [
+        "pages/loader/index"
+      ],
+      "independent": true
+    },
+    {
+      "root": "packageGame",
+      "pages": [
+        "pages/coach/index",
+        "pages/report/index"
+      ]
+    },
+    {
+      "root": "packageAssets",
+      "pages": []
+    },
+    {
+      "root": "packageAR",
+      "pages": [
+        "pages/ar/ar"
+      ]
+    },
+    {
+      "root": "packageFinance",
+      "pages": [
+        "pages/index/index"
+      ]
+    },
+    {
+      "root": "packageDetect",
+      "name": "detect",
+      "pages": [
+        "pages/detect/detect"
+      ],
+      "independent": true
+    },
+    {
+      "root": "packageJwzx",
+      "pages": [
+        "pages/login/login",
+        "pages/scores/scores",
+        "pages/timetable/timetable"
+      ]
+    },
+    {
+      "root": "packageExam",
+      "pages": [
+        "pages/home/home",
+        "pages/papers/papers",
+        "pages/practice/practice",
+        "pages/card/card",
+        "pages/section/section",
+        "pages/wrong/wrong",
+        "pages/report/report",
+        "pages/essay-home/essay-home",
+        "pages/essay-practice/essay-practice",
+        "pages/essay-review/essay-review"
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/index/index": {
+      "network": "all",
+      "packages": [
+        "ai",
+        "detect"
+      ]
+    }
+  },
+  "workers": "worker",
+  "window": {
+    "navigationBarTitleText": "机器学习问答",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTextStyle": "black",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#666666",
+    "selectedColor": "#4b7bec",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "assets/home.png",
+        "selectedIconPath": "assets/home-active.png"
+      },
+      {
+        "pagePath": "pages/search/search",
+        "text": "搜索",
+        "iconPath": "assets/search.png",
+        "selectedIconPath": "assets/search-active.png"
+      },
+      {
+        "pagePath": "pages/quiz/quiz",
+        "text": "题库",
+        "iconPath": "assets/book.png",
+        "selectedIconPath": "assets/book-active.png"
+      },
+      {
+        "pagePath": "pages/user/user",
+        "text": "个人",
+        "iconPath": "assets/memo.png",
+        "selectedIconPath": "assets/memo.png"
+      },
+      {
+        "pagePath": "pages/about/about",
+        "text": "关于",
+        "iconPath": "assets/bo.png",
+        "selectedIconPath": "assets/bo.png"
+      }
+    ]
+  },
+  "usingComponents": {},
+  "sitemapLocation": "sitemap.json"
+}
