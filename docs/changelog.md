@@ -8,6 +8,23 @@
 
 ---
 
+## 开发环境维护（2026-12-13）
+
+| 项目 | 内容 |
+|---|---|
+| 类型 | 本机开发环境清理（不涉及小程序代码与线上版本） |
+| 背景 | 微信开发者工具重复安装 2 份；C 盘 AppData 缓存 3.9GB + Roaming 288MB + TEMP 残留 508MB |
+| 保留 | `D:\develop_tool\微信web开发者工具`（NW 包 2.01.2510，12/12 仍在使用） |
+| 删除 | `D:\develop_tool\1`（2.02.2603，从未启动）、`D:\TEMP\微信开发者工具`、Roaming 纯缓存、当前 profile 可重下组件、3 个 11/25 旧 profile |
+| 释放 | **4.19GB**（清理后 C 剩余 91.8GB / D 剩余 235.2GB） |
+| 入口修正 | 开始菜单快捷方式 + 注册表 `UninstallString`/`DisplayIcon` 重指向保留安装（需管理员） |
+| 保留数据 | 当前 profile 的 `Default\Storage`、`WeappLocalData`（项目列表与登录态未丢） |
+| 验收 | `cli islogin` → `{"login":true}`；`cli preview --qr-format terminal` → 退出码 0 + 二维码 |
+| 未执行 | 未重复 `cli upload`（避免多出版本）；体验版仍在公众平台人工设置 |
+| 备注 | 详见 [dusk-debug-notes.md](dusk-debug-notes.md) 坑 15；工具版本仍低于官方最低 2.02.2607152 |
+
+---
+
 ## 一、当前仓库同步（2026-11-17）
 
 ### 仓库维护
