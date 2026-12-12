@@ -222,6 +222,41 @@
 - **顺带**：`cli preview` 走到 `- Preview` 后挂死，属于网络（servicewechat.com）侧的问题，
   **不能用来判断编译是否通过**；要快速判断编译，用 `cli upload`——编译失败会在 10 秒内返回。
 
+### 坑 15｜工具装了两份、缓存吃掉 4GB；CLI 要「先开 IDE、再清代理」（2026-12-13 环境清理）
+
+本机同时存在两份开发者工具，`launch.log` 显示只有一份真在用：
+
+| 安装目录 | 实际版本 | 大小 | 使用情况 |
+|---|---|---|---|
+| `D:\develop_tool\微信web开发者工具` | 启动器 1.03.0 / NW 包 **2.01.2510** | 1.35GB | 12/12 仍在使用（`Install Path` + `fork nw process success ... 2.01.2510290`） |
+| `D:\develop_tool\1\微信web开发者工具` | **2.02.2603**（Electron 结构） | 868MB | 安装器注册了开始菜单/卸载项，但启动记录为 0 |
+
+**清理动作（合计释放 4.19GB）**
+
+| 对象 | 处理 | 释放 |
+|---|---|---|
+| `D:\develop_tool\1` | 整目录删除 | 867.9MB |
+| `D:\TEMP\微信开发者工具` | User Data 残留删除 | 507.6MB |
+| `%APPDATA%\微信开发者工具` | Cache/Crashpad/Dawn*/GPUCache/Partitions 等纯缓存 | 286MB |
+| 当前 profile `e7a9b06…` | Crashpad、Default\Cache、WeappCache/Vendor/Plugin/ForeignPkgs 等可重下组件 | 450MB |
+| 3 个 11/25 批量拷贝的旧 profile | 整目录删除 | 2.14GB |
+
+- **保留**：当前 profile 的 `Default\Storage`、`WeappLocalData` → 项目列表与登录态没丢。
+- **入口修正**：开始菜单两个 `.lnk`、注册表 `UninstallString`/`DisplayIcon` 全部重指向保留的安装。
+  HKLM 写入需要管理员；旧值先导出到 `%TEMP%\qoder-cleanup\wechat_uninstall_backup.reg`。
+- **代价**：删掉 `WeappVendor/WeappPlugin/WeappForeignPkgs` 后首次启动会重下（本次 vendor 3.18.2 约 20s）；
+  首次 `preview` 可能超过 5 分钟，别误判成坑 9 的卡死，看日志里 `vendor ... downloaded` 即可确认在推进。
+
+**CLI 验证顺序（2026-12-13 实测）**
+
+1. `cli open --project <path>` 先拉起 IDE（本次端口 55471）；
+2. `env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy -u ALL_PROXY -u all_proxy cli.bat islogin`
+   → `{"login":true}`。**不清代理时连 `127.0.0.1` 也会 `wait IDE port timeout`**（坑 10 的本地版）；
+3. `cli preview --project <path> --qr-format terminal` → 退出码 0 并输出二维码，编译链路正常。
+
+**边界**：本次没有重复 `upload`（避免多出版本）；upload 仍需版本号 + 描述，体验版在公众平台人工设置。
+保留的 2.01.2510 仍低于官方最低 `2.02.2607152`（坑 9），后续升级时替换这一份即可。
+
 ---
 
 ## 3. 加载进度条契约（可复用）
