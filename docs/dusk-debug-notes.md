@@ -254,8 +254,43 @@
    → `{"login":true}`。**不清代理时连 `127.0.0.1` 也会 `wait IDE port timeout`**（坑 10 的本地版）；
 3. `cli preview --project <path> --qr-format terminal` → 退出码 0 并输出二维码，编译链路正常。
 
+**上传验证（2026-12-13，1.64.3）**：`islogin` 拉起的实例退出后端口记录残留，upload 会对着死端口
+`wait IDE port timeout`；按顺序 `taskkill /IM wechatdevtools.exe /F` → 清代理 `cli open --project`（新端口 16443）
+→ 立即 `cli upload -v 1.64.3`，一次通过：总包 9,013,704 B / 主包 878,273 B / packageDusk 1,301,452 B。
+
 **边界**：本次没有重复 `upload`（避免多出版本）；upload 仍需版本号 + 描述，体验版在公众平台人工设置。
 保留的 2.01.2510 仍低于官方最低 `2.02.2607152`（坑 9），后续升级时替换这一份即可。
+
+---
+
+### 坑 16｜没有开发者工具也能验「页面设计」：WXSS 静态预览（2026-12-13，1.64.3）
+
+**问题**：首次进入的补资料浮层只存在于小程序里，本地无法直接跑；设计好不好看，光读 CSS 判断不了
+（第一版蒙层 0.52→0.78，压在金色画面上时 HUD 文字全透出来，卡片不够「压得住」）。
+
+**做法**（一套 60 行的 Playwright 脚本，`tmp/pf/preview.mjs`）：
+
+1. 读真实 `packageDusk/pages/play/play.wxss`，把 `Nrpx` 按 `1rpx = 0.5px` 全部换算（750 设计宽 → 375pt 视口）；
+2. 用真实游戏截图做背景（`tmp/warp.mjs --hour 17.3 --size 750x1334`），页面 `viewport 375×667 + dpr 2`；
+3. 把浮层的 WXML 结构手写成同 class 的 div（按钮换成 div/button，文本换成 span），一屏出图；
+4. 出「空态 / 已填态」两张核对：虚线圆 / 输入框 / 主按钮 / 「稍后再说」的层级与呼吸感。
+
+**结论与坑**：
+
+- 换算后照常渲染，**rpx 的视觉与真机一致**（微信 rpx 就是按 750 设计宽等比缩放）；
+- 预览页里的 `<style>` 千万不要「顺手用正则删注释」——`/* ===== 首次进入 =====` 到下一个
+  `/* ===== 失败兜底 ===== */` 会被一条贪婪规则整段吃掉，表现为「样式全没生效」，浪费一轮排查；
+- `.dusk-wrap` 自带的 `background:#2e2a33` 会盖掉背景图（同权重、后定义的胜），要么提高优先级，要么在预览里用行内样式；
+- 设计定稿：蒙层 `radial-gradient(120% 90% at 50% 42%, rgba(18,13,22,.62), rgba(8,6,11,.87) 72%)`。
+
+**踩坑（运行时）**：
+
+- `<input type="nickname">` 的 `bindinput` 里**不要 trim 后再 setData**——值一变光标就跳；输入时原样存，保存时再收口。
+- `chooseAvatar` 的临时路径（`http://tmp/...`）本地 `<image>` 能直接显示；上传时 `global-profile.readFileDataUrl`
+  会读成 base64。开发者工具里返回 http 临时地址，`avatarInput` 会拒绝上传（只收 https/data/相对路径），与欢迎页同一行为，属预期。
+- 浮层要拦住触摸：整层 `catchtouchstart/move/end/cancel` 并铺满全屏，否则「轻触出发」能被点穿。
+- 服务端已有资料（换机/重装）时不要让人白填：浮层出现时后台 `syncFromServer()`，成功且用户还没动过浮层就自动收起；
+  用 `_pfTouched` 标记避免「用户正在输入时浮层突然消失」。
 
 ---
 
@@ -344,5 +379,6 @@ node tests/profile-guard.test.js
 | `v1.64.0-dusk-loading` | 加载进度层 + 自诊断 + rAF 看门狗 + 离屏 2D 加固 | 上一版 tag |
 | `v1.64.1-dusk-canvas-query` | **修 0% 卡死**：canvas 查询多策略轮询 + 单轮 320ms 超时看门狗 + 5.8s 明确失败；离屏 2D 探测失败改为降级不阻断 | `v1.64.0-dusk-loading` |
 | `v1.64.2-dusk-rank` | **里程榜**：结算条 + 半屏榜单；服务端 `dusk_best/dusk_runs` + `/dusk/score|rank|me`；复用统一身份，失败一律降级 | `v1.64.1-dusk-canvas-query` |
+| `v1.64.3-dusk-profile` | **首次进入留个名字**：渲染完成、出发之前补微信头像+昵称，全局同步；画面打磨（果子 / 石脚灰泥 / 林下 / 路拱） | `v1.64.2-dusk-rank` |
 
 回滚：`git checkout <tag> && git reset --hard <tag>`（或按 tag 重新上传体验版）。

@@ -60,6 +60,13 @@ Page({
     rankList: [],
     rankMe: null,
     rankTotal: 0,
+
+    // ===== 首次进入：微信头像 / 昵称（画好画面、出发之前问一次）=====
+    pfOpen: false,
+    pfAvatar: '',
+    pfNick: '',
+    pfSaving: false,
+    pfTip: '',
   },
 
   // ---------------------------------------------------------------- 生命周期
@@ -80,6 +87,8 @@ Page({
     this._diagAt = 0;
     this._rankOff = null; // 游戏事件解绑函数
     this._rankBusy = false; // 防止同一局重复提交
+    this._pfAsked = false; // 头像/昵称浮层每次进页面最多问一次
+    this._pfTouched = false; // 用户已动过浮层（不再被后台同步悄悄收掉）
 
     this._params = {};
     if (options && typeof options === 'object') {
@@ -165,6 +174,7 @@ Page({
     const gen = ++this._pageGen;
     this._done = false;
     this._pct = 0;
+    this._pfAsked = false;
     this._qLog = [];
     this.setData({
       loading: true, pct: 0, stage: '读取画布', detail: '定位 <canvas type="webgl">',
@@ -538,9 +548,110 @@ Page({
     if (this._done) return;
     this._done = true;
     if (force) this.setData({ pct: Math.max(this._pct, 100), stage: '已放行', detail: '加载超时，先看看画面' });
+    const gen = this._pageGen;
     setTimeout(() => {
+      if (gen !== this._pageGen) return; // 页面已离开 / 已重试
       this.setData({ loading: false });
+      this._maybeAskProfile();
     }, force ? 200 : 380);
+  },
+
+  // ---------------------------------------------------------------- 首次进入：微信头像 / 昵称
+  // 画面已经画好、用户还没出发：本地没有完整资料（个人中心 / 欢迎页都没留过）时问一次。
+  // 这是纯 WXML 覆盖层，盖住画布的同时也挡住了「轻触出发」；存的还是全局那一份资料，
+  // 个人中心 / 小火苗 / 里程榜读的都是它，服务端同步走 global-profile 同一条链路。
+  _maybeAskProfile() {
+    if (this._pfAsked) return;
+    this._pfAsked = true;
+    try {
+      if (this.data.failed) return;
+      if (this._params.start || this._params.autoplay) return; // 自动开跑的场景不拦
+      if (gp.isLoggedOut()) return; // 主动退出登录过的人，不再打扰
+      const p = gp.getLocalProfile();
+      if (gp.isComplete(p)) return;
+      this._pfTouched = false;
+      this.setData({
+        pfOpen: true,
+        pfAvatar: (p && p.avatarUrl) || '',
+        pfNick: (p && p.nickName) || '',
+        pfTip: '',
+        pfSaving: false,
+      });
+      // 本地没有不代表服务端没有（换机 / 重装）：后台问一次，服务端有完整资料就悄悄收掉浮层
+      const gen = this._pageGen;
+      gp.syncFromServer()
+        .then((p2) => {
+          if (gen !== this._pageGen || this._pfTouched) return;
+          if (gp.isComplete(p2)) {
+            this.setData({ pfOpen: false, pfAvatar: p2.avatarUrl, pfNick: p2.nickName });
+          }
+        })
+        .catch(() => {});
+    } catch (e) {
+      this._pushErr('profile ask', briefErr(e));
+    }
+  },
+
+  onPfAvatar(e) {
+    const url = e && e.detail && e.detail.avatarUrl;
+    if (!url) return;
+    this._pfTouched = true;
+    this.setData({ pfAvatar: url, pfTip: '' });
+  },
+
+  onPfNick(e) {
+    this._pfTouched = true;
+    // 输入时原样保留（别在每次 input 里 trim，光标会跳）；保存时再收口
+    this.setData({ pfNick: String((e && e.detail && e.detail.value) || ''), pfTip: '' });
+  },
+
+  skipProfile() {
+    if (this.data.pfSaving) return;
+    this._pfTouched = true;
+    this.setData({ pfOpen: false });
+  },
+
+  // 只在昵称上拦住；头像没选就沿用默认图，和欢迎页一致。任何失败都先放人进游戏。
+  saveProfile() {
+    if (this.data.pfSaving) return;
+    this._pfTouched = true;
+    const nickName = String(this.data.pfNick || '').trim();
+    if (!nickName) {
+      this.setData({ pfTip: '写个昵称吧' });
+      return;
+    }
+    const avatarUrl = this.data.pfAvatar || '/assets/default-avatar.png';
+    this.setData({ pfSaving: true, pfTip: '' });
+    const gen = this._pageGen;
+    let saved = null;
+    try {
+      saved = gp.saveLocalProfile({ nickName: nickName, avatarUrl: avatarUrl });
+      gp.markLoggedIn();
+      gp.markDirty();
+    } catch (e) {
+      this._pushErr('profile save', briefErr(e));
+    }
+    const settle = (tip) => {
+      if (gen !== this._pageGen) return;
+      this.setData({ pfSaving: false, pfOpen: false });
+      try { wx.showToast({ title: tip, icon: 'none' }); } catch (e) { /* ignore */ }
+      // 里程榜身份立刻补上（内部静默失败，绝不影响游戏）
+      try { rankApi.ensureIdentity(); } catch (e) { /* ignore */ }
+    };
+    gp.pushLocalProfile(saved || gp.getLocalProfile())
+      .then((latest) => {
+        // 服务端回了正式头像地址：替换掉本地临时路径（只在本地还是临时文件时换）
+        try {
+          if (gen === this._pageGen && latest && latest.avatarUrl) {
+            const cur = gp.getLocalProfile() || {};
+            if (cur.avatarUrl && String(cur.avatarUrl).indexOf('http') !== 0) {
+              gp.saveLocalProfile({ avatarUrl: latest.avatarUrl });
+            }
+          }
+        } catch (e) { /* ignore */ }
+        settle('已同步');
+      })
+      .catch(() => settle('已保存到本机'));
   },
 
   // ---------------------------------------------------------------- 诊断
