@@ -91,6 +91,46 @@
     </scroll-view>
   </view>
 
+  <!-- ===== 第一次进入：画面已画好、还没开始走之前，留一个微信头像和昵称 =====
+       这层是完整覆盖层：盖住画布的同时也挡住了「轻触出发」，所以游戏不会被误开。
+       资料写入全局资料（userProfile + 服务端），个人中心 / 小火苗 / 里程榜读同一份。
+       依旧用 hidden 切换，避免在 canvas 页面上增删节点。 -->
+  <view class="dusk-pf" hidden="{{!pfOpen}}" catchtouchstart="noop" catchtouchmove="noop" catchtouchend="noop" catchtouchcancel="noop">
+    <view class="dusk-pf-mask"></view>
+    <view class="dusk-pf-card">
+      <view class="dusk-pf-eyebrow">一 路 向 晚</view>
+      <view class="dusk-pf-title">留个名字，再出发</view>
+      <view class="dusk-pf-sub">头像与昵称只用来在里程榜上认出你，随时可以改</view>
+
+      <button class="dusk-pf-avatar" open-type="chooseAvatar" bindchooseavatar="onPfAvatar">
+        <image class="dusk-pf-avatar-img" src="{{pfAvatar}}" mode="aspectFill" hidden="{{!pfAvatar}}"></image>
+        <view class="dusk-pf-avatar-ph" hidden="{{pfAvatar}}">
+          <text class="dusk-pf-avatar-plus">＋</text>
+          <text class="dusk-pf-avatar-tip">微信头像</text>
+        </view>
+      </button>
+
+      <view class="dusk-pf-field">
+        <input
+          class="dusk-pf-input"
+          type="nickname"
+          value="{{pfNick}}"
+          maxlength="24"
+          placeholder="点击使用微信昵称"
+          placeholder-class="dusk-pf-ph"
+          confirm-type="done"
+          bindinput="onPfNick"
+          bindblur="onPfNick"
+          bindconfirm="saveProfile"
+        />
+        <view class="dusk-pf-tip" hidden="{{!pfTip}}">{{pfTip}}</view>
+      </view>
+
+      <button class="dusk-pf-go {{pfSaving ? 'is-busy' : ''}}" bindtap="saveProfile">{{pfSaving ? '正在点灯…' : '这样就很好'}}</button>
+      <view class="dusk-pf-later" bindtap="skipProfile">稍后再说</view>
+    </view>
+  </view>
+
   <!-- 启动失败兜底 -->
   <view class="dusk-error" wx:if="{{failed}}">
     <view class="dusk-error-icon">🌙</view>

@@ -56,6 +56,48 @@
 
 ## 二、小程序版本历史
 
+### 1.64.3 · 2026-12-13 · 一路向晚：首次进入「留个名字」（微信头像 + 昵称，全局同步）+ 画面打磨
+
+- **类型**：新功能（首次引导）+ 视觉打磨（游戏 bundle 重建）
+- **需求**：画面渲染完成、正式开跑之前，判断用户是否已有微信头像与昵称；没有就弹一次简洁高级的补资料浮层，
+  并写入全局资料（个人中心 / 小火苗 / 里程榜同一份）。只做这一件事，但要稳健。
+- **前置核查**：`packageDusk/pages/play` 是资料门禁**豁免页**（分享直达不能被打断），因此不能依赖
+  `profile-guard` 的 `reLaunch`；需要游戏页自己判断 + 自己引导，且任何失败都不能耽误开跑。
+
+#### 客户端
+
+| 文件 | 改动 |
+|---|---|
+| `packageDusk/pages/play/play.wxml` | 新增**首次进入浮层**：深色玻璃卡片（眉题 / 宋体标题 / 虚线圆头像位 / 昵称输入 / 暖金主按钮 / 「稍后再说」）。`<button open-type="chooseAvatar">` + `<input type="nickname">` 提供官方微信头像与昵称；整层 `catchtouch*` 并盖住画布，等于同时挡住「轻触出发」。依旧用 `hidden` 切换，不用 `wx:if`（canvas 页增删节点易触发 `removeTextView`） |
+| `packageDusk/pages/play/play.wxss` | 深色玻璃卡片 + 暖金细线；`radial-gradient` 蒙层压到 0.62→0.87（实测太浅会被画布 HUD 抢戏）；入场 0.42s 位移淡入；输入框/按钮的 `::after` 边框复位 |
+| `packageDusk/pages/play/play.js` | `_finish()` 隐藏加载层后调 `_maybeAskProfile()`：本地 `userProfile` 不完整才弹，每次进页面最多一次（`retry()` 重置），`start/autoplay` 自动开跑场景与主动退出登录（`gp.isLoggedOut()`）不打扰。保存走全局同一条链：`saveLocalProfile → markLoggedIn → markDirty → pushLocalProfile → ensureIdentity`，服务端回正式头像地址后回填本地。输入时不做 trim（避免光标跳动），保存时再收口；`_pageGen` 守卫所有异步回调 |
+| `packageDusk/engine/bundle.js` | 重建（1105 kB）：果园挂果与落果、村舍墙基石脚与脱落灰泥、林下地被压暗、路拱天然化 |
+
+#### 稳健设计
+
+- **不误开游戏**：浮层是完整覆盖层，触摸不会穿透到 canvas；关闭浮层的那一次点击也不会落在标题页「轻触出发」上。
+- **不误拦人**：昵称必填、头像不选就用 `/assets/default-avatar.png`；网络失败提示「已保存到本机」并照常放人；
+  「稍后再说」随时可跳过；自动开跑与已退出登录两类人不弹。
+- **换机 / 重装不误问**：浮层出现的同时后台 `syncFromServer()` 问一次服务端，已有完整资料就悄悄收起浮层；
+  用户一旦动过浮层（选头像 / 输昵称 / 稍后再说 / 保存）就不再收。
+- **先本地后服务端**：本地立即落 `userProfile`，上传失败只影响服务端一致性，不影响游戏与本地展示。
+
+#### 验收方式
+
+- `node --check` 通过；`tests/dusk-rank-ui.test.js`（33 项，用桩跑真实 play.js）、`tests/profile-guard.test.js`、
+  `verify_migration.py`（66 项结构校验）全部通过。
+- 设计验收：把 `play.wxss` 按 `1rpx = 0.5px` 转换成 750×1334 静态页，压在真实游戏截图上出图核对
+  （空态 / 已填态各一张），再据此把蒙层加深——**不需要开发者工具也能先验设计**（方法见 dusk-debug-notes 坑 16）。
+- 未改 `src/`，游戏单测无需重跑；bundle 重建后沿用既有 33 项通过结果。
+- 微信开发者工具 CLI 上传 `1.64.3` **成功**：总包 **8.6 MB**（9,013,704 B）、主包 **857.7 KB**（878,273 B）、
+  `packageDusk` **1.2 MB**（1,301,452 B），未超限；版本号 `1.64.3`，AppID `wx0c0dcd5aec680fb9`。
+  （首次 upload 复现「IDE 残留端口 61495 → wait IDE port timeout」：`taskkill` 清进程 → `cli open` 拉起新实例
+  （16443）→ 立即 upload，一次通过。体验版仍需在公众平台人工设置。）
+
+#### 回滚
+
+回退到 `v1.64.2-dusk-rank`。
+
 ### 1.64.0 · 2026-12-11 · 一路向晚：加载进度条 + 运行自诊断 + 渲染链路加固
 
 - **类型**：稳定性修复 / 可观测性
