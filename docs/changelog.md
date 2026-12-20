@@ -56,6 +56,108 @@
 
 ## 二、小程序版本历史
 
+### 1.64.6 · 2026-12-20 · 一路向晚：修复「留名浮层点头像/昵称没反应」
+
+- **类型**：Bug 修复（真机反馈：浮层弹出后，点头像和昵称输入框都没有微信推荐弹层，与个人中心行为不一致）
+- **现象与根因**：个人中心/欢迎页（纯 view 页面）都正常，唯独游戏页（全屏 WebGL canvas + 渲染循环全速跑）上点不开：
+  1. **渲染循环不停**：浮层只是覆盖层，底下 canvas 每帧重绘。头像选择面板/昵称键盘/隐私弹窗都是**原生弹层**，
+     部分机型上同层渲染的持续 GPU 循环会让原生面板弹出失败或点击无效——这是「点了没反应」的主因。
+  2. **隐私授权链路缺失**：全工程此前没有任何 `getPrivacySetting/requirePrivacyAuthorize` 处理。头像昵称是隐私接口，
+     未授权时 `chooseAvatar` **静默失败**（仅控制台 `chooseAvatar:fail api scope is not declared in the privacy agreement`）。
+  3. **全拦触摸干扰原生组件**：浮层根节点 `catchtouchstart/move/end/cancel` 全拦，在原生组件场景是点击失灵的常见嫌疑。
+  4. **键盘推页风险**：默认 `adjust-position` 会把整页（含 canvas）上推，键盘收起后可能不复位，后续点击全部落空。
+
+#### 客户端
+
+| 文件 | 改动 |
+|---|---|
+| `packageDusk/pages/play/play.js` | ① `_pauseGameForProfile()`：浮层打开→`game.pause()`（仅 run/intro）+ **帧循环门闩**（`_schedule` 挂起、恢复时重新点火 `_lastFn`）；保存完成/服务端带回自动收起时全部恢复，只 resume 自己压下的 pause。② `_ensurePrivacyAuthorized()`：浮层弹出时预检隐私授权，需要时拉官方弹窗；拒绝给浮层内提示、不拦流程；老基础库无 API 时照旧。③ `onPfAvatarTap()`：tap 后 1.6s 没拿到头像 → 判定原生面板没出，两次后给「直接写昵称出发」退路提示。④ `onPfNicknameReview()`：`type="nickname"` 安全审核回调，不过审有明确提示。⑤ `onPfKeyboard()`：`adjust-position=false` 下自行给卡片让位（`pfPadBottom`），收起复位——防止键盘把 canvas 推歪后一切点击落空。⑥ 四个 `onTouch*` 加 `pfOpen` 门禁：浮层开着绝不把触摸喂给游戏（老机型 canvas 原生层点穿保护）。⑦ `onUnload`/`retry` 复位全部浮层挂起标志。 |
+| `packageDusk/pages/play/play.wxml` | 浮层根节点收敛为只 `catchtouchmove="noop"`（防滚动穿透必需；start/end/cancel 不再全拦）；头像按钮加 `bindtap="onPfAvatarTap"`；输入框加 `adjust-position="{{false}}"` + `bindkeyboardheightchange` + `bindnicknamereview`；卡片底部新增一行淡色兜底提示「点头像没反应时，先写昵称也能出发」 |
+| `packageDusk/pages/play/play.wxss` | 新增 `.dusk-pf-hint` 兜底提示样式 |
+| `tests/dusk-profile-gate.test.js` | 42 → **76 项**：新增 N（浮层挂起/恢复帧循环）、O（run 中压 pause、保存后 resume）、P（服务端带回同步解除挂起）、Q（隐私预检/拉起/拒绝提示/不拦死/已授权不打扰）、R（老基础库无隐私 API 照旧）、S（tap 兜底计时：两次退路提示、正常选到不误报）、T（pfOpen 时触摸不喂游戏、关闭后恢复）、U（键盘让位与复位）；F 组更新为「只拦 catchtouchmove / tap 兜底 / adjust-position / nicknamereview」断言 |
+
+#### 验收
+
+- `node --check` 通过；`dusk-profile-gate` **76/76**、`dusk-rank-ui` 48/48、`profile-guard` GUARD_OK、`dusk-canvas-query` 全部通过、`verify_migration.py` 67/67。
+- 游戏引擎 bundle 无改动。
+
+#### 回滚
+
+回退到 1.64.5 上传态（`git` 内为 1.64.4 提交 + 1.64.5 工作区，本次起一并入库）。
+
+---
+
+### 1.64.5 · 2026-12-13 · 一路向晚：首次留名改硬门禁（无跳过）+ 头像正式地址回填修复
+
+- **类型**：稳健性加固（首次进入留头像昵称门禁）
+- **需求**：用户第一次打开游戏页，渲染完成后、进入游戏之前，**不管什么情况**都要先像欢迎页那样提供微信头像和昵称；要稳健。
+
+#### 客户端
+
+| 文件 | 改动 |
+|---|---|
+| `packageDusk/pages/play/play.wxml` | 去掉「稍后再说」跳过入口（浮层成为硬门禁，只能留昵称后放行；`chooseAvatar` + `type="nickname"` 保持不变） |
+| `packageDusk/pages/play/play.wxss` | 移除 `.dusk-pf-later` 样式；卡片底部留白 28→44rpx 补回无跳过链接后的视觉平衡 |
+| `packageDusk/pages/play/play.js` | `_maybeAskProfile()` 去掉 `gp.isLoggedOut()` 放行（主动退出登录过的人进游戏前同样要留名）；仅保留 `start/autoplay` 调试/演示参数与加载失败页不拦。`saveProfile()` 增加 6 秒上传超时（`Promise.race`）：弱网 / 断网到点提示「已保存到本机」并放行，不把人困在「正在点灯…」里；修复头像回填判定——`chooseAvatar` 临时路径本身就是 `http://tmp/...`，原 `indexOf('http') !== 0` 永远不回填服务端 https 地址，改为只认 `/^https:\/\//` |
+| `pages/welcome/welcome.js` | 同一处头像回填判定同步修复（`http://tmp/...` 也能换成服务端 https 正式地址） |
+| `tests/dusk-profile-gate.test.js` | **新增**：42 项契约测试（全新用户必弹、退出登录也拦、资料完整不弹、半残预填、调试参数/失败页不拦、无跳过入口、空昵称拦住、默认头像、全局同步链路顺序、临时头像回填正式地址、断网放行、上传挂住 6 秒放行、换机服务端带回且不覆盖用户输入、离页迟到回调不写状态） |
+
+#### 验收
+
+- `node --check` 通过；`tests/dusk-profile-gate.test.js` **42/42**、`tests/dusk-rank-ui.test.js` **48/48**、`tests/profile-guard.test.js`（GUARD_OK）、`tests/dusk-canvas-query.test.js`、`verify_migration.py` **67/67**。
+- 游戏引擎无改动（bundle 不变）。
+- **已上传开发版 1.64.5**（2026-12-13，CLI，描述「首次留名改硬门禁 + 头像回填修复」）：
+  总包 9,025,905 B / 主包 878,315 B / packageDusk 1,313,611 B。体验版在公众平台人工设置。
+
+#### 回滚
+
+回退到 `v1.64.4-dusk-settle`（未打 tag 时为 `1.64.4` 上传态）。
+
+### 1.64.4 · 2026-12-13 · 一路向晚：结算明信片（原生分享）+ 固定窗口里程榜
+
+- **类型**：界面重做（结算页）+ 新功能（明信片分享）+ 榜单体验
+- **需求**：① 里程榜改成**固定窗口**展示、右侧有**滑条**，能翻很多人，气质要与游戏一致；
+  ② 结算页 UI 重做，包含「寄一张明信片」——把这一程走了多远分享给朋友；文案要文雅。
+- **前置核查**：小程序页面**不能**从画布里拉起转发（`wx.shareAppMessage` 是小游戏 API），
+  只能 `<button open-type="share">` + `onShareAppMessage`。原画布结算页上的「寄一张明信片给朋友」
+  在小程序里点了没反应（`platform.share` 吞掉了点击）。
+
+#### 客户端
+
+| 文件 | 改动 |
+|---|---|
+| `packageDusk/pages/play/play.wxml` | 结算条重做为**暖纸明信片卡片**（眉题 / 地名与时辰 / 分档文案 / 地名小句 / 三栏数字 / 新纪录金标 / 名次行 / 原生转发按钮 / 看里程榜 / 再走一程）；榜单改为**固定窗口**（7 行）+ 右侧自绘滑条 + 底部提示；保留全部 `hidden` 切换 |
+| `packageDusk/pages/play/play.wxss` | 结算卡片：暖纸渐变 + 内圈虚线 + 宋体大字 + 0.46s 上浮；里程榜：窗口恒 728rpx、行高恒 104rpx、顶/底雾化、滑条滑块 8rpx 暖金 + 静止淡出；移除旧贴底结算条样式 |
+| `packageDusk/pages/play/play.js` | 结算数据（`settle*`）与分享（`onShareAppMessage/onShareTimeline`，结算态才带 `from=share&d=&l=`）；`again()` 直接 `game.again(seed)+world.snap()`（等满画布要求的 0.9s）；榜单一次拉 100 条，`onRankScroll`/`onRankBarTouch` 驱动滑条并支持拖动；`_params` 增加 `from/d/l`（朋友点明信片进来时标题页能说出里程与灯数）；`autoplay` 演示模式不弹结算、不提交成绩 |
+| `packageDusk/engine/bundle.js` | 重建（1,130,984 B / 1104 kB）：小程序适配器移除 `share`——画布不再画一个按不动的明信片按钮，转发完全交给页面 |
+| `tests/dusk-rank-ui.test.js` | 契约测试扩到 **48 项**：延迟上浮、结算文案、滑条比例（初始/中段/到底）、再走一程、分享标题与路径、跑动中不夹带旧数字 |
+
+#### 稳健设计
+
+- **不挡也不骗**：结算卡片整层盖住画布，触摸不会穿透；转发按钮是原生 `open-type="share"`，
+  点开就是微信转发面板，分享卡片截的就是这张明信片。
+- **先数字后名次**：`over` 一到先把里程/拾光/点灯写好，再等提交补「第 N 名 · 共 M 位」；断网不编名次。
+- **分享不乱带**：只有「结算态且里程 > 20 米」才把 `d/l` 写进路径；跑动或标题页分享只给通用文案。
+- **再走一程**：与画布同一条路（`game.again` + `world.snap`），并遵守画布 0.9s 的点击保护；
+  `state → intro` 仍会自动收起明信片与榜单。
+- **滑条不抖**：窗口/行高固定，比例只由 `scrollTop` 决定；`scroll-top` 数据驱动时若值未变会 +1px 再写，
+  避免「拖不动」；重开榜单在 0/1px 间微调，稳定回到顶部。
+- **演示不污染**：`autoplay` 机器人跑的里程不提交、不弹结算。
+
+#### 验收方式
+
+- `node --check` 通过；`tests/dusk-rank-ui.test.js` **48/48**、`tests/profile-guard.test.js`（GUARD_OK）、
+  `tests/dusk-canvas-query.test.js`、`verify_migration.py` **67/67**。
+- 游戏侧：`miniprogram/platform.test` 更新（断言画布不再暴露 `share`），`node --test` **603/603**。
+- 设计验收：真实 `play.wxss` 按 `1rpx = 0.5px` 渲染 750×1334，压在真实游戏截图上出两张图
+  （结算明信片 / 中段滚动的榜单）核对；滑条比例、名次高亮、按钮层级都按图调整过。
+- **已上传开发版 1.64.4**（2026-12-13，CLI，描述「结算明信片 + 固定窗口里程榜」）：
+  总包 9,025,905 B / 主包 878,271 B / packageDusk 1,313,657 B。体验版在公众平台人工设置。
+
+#### 回滚
+
+回退到 `v1.64.3-dusk-profile`。
+
 ### 1.64.3 · 2026-12-13 · 一路向晚：首次进入「留个名字」（微信头像 + 昵称，全局同步）+ 画面打磨
 
 - **类型**：新功能（首次引导）+ 视觉打磨（游戏 bundle 重建）

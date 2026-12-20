@@ -70,7 +70,8 @@ Page({
       .then(function (latest) {
         if (latest && latest.avatarUrl) {
           const cur = wx.getStorageSync('userProfile') || {};
-          if (String(cur.avatarUrl || '').indexOf('http') !== 0) {
+          // 只把「临时路径 / 默认图」换成服务端的 https 正式地址（chooseAvatar 的临时路径本身就是 http://tmp/...）
+          if (!/^https:\/\//.test(String(cur.avatarUrl || '')) && /^https:\/\//.test(String(latest.avatarUrl))) {
             cur.avatarUrl = latest.avatarUrl;
             try { wx.setStorageSync('userProfile', cur); } catch (e) {}
           }

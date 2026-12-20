@@ -34,14 +34,14 @@
 - 自动调用 `pushLocalProfile()` 把本机资料带到服务端，成功则直接进入 home
 - 失败才显示表单，并用本地昵称/头像预填
 
-### D. 游戏页（packageDusk/pages/play）首次进入补资料
-- 画面画好、加载层收起后（`_finish()` 里）判断一次：本地 `userProfile` 不完整就弹「留个名字」浮层
-- 浮层是纯 WXML 覆盖层（`hidden` 切换）：既盖住画布，也挡住「轻触出发」，游戏不会被误开
+### D. 游戏页（packageDusk/pages/play）首次进入补资料（硬门禁）
+- 画面画好、加载层收起后（`_finish()` 里）判断一次：本地 `userProfile` 不完整就弹「留个名字」浮层，**必须留下昵称才能过去**
+- 浮层是纯 WXML 覆盖层（`hidden` 切换）：既盖住画布，也挡住「轻触出发」，游戏不会被误开；**没有「稍后再说」之类的跳过入口**（与欢迎页一致）
 - 头像走 `<button open-type="chooseAvatar">`，昵称走 `<input type="nickname">`；昵称必填，头像不选则用 `/assets/default-avatar.png`
-- 保存链路与其他页面完全一致：`saveLocalProfile` → `markLoggedIn` → `markDirty` → `pushLocalProfile` → `ensureIdentity`；成功后回填服务端头像地址
-- 本地没有 ≠ 服务端没有：浮层出现的同时后台 `syncFromServer()` 问一次，服务端若已有完整资料就悄悄收起浮层（换机 / 重装自动带回）；用户一旦动过浮层（选头像 / 输昵称 / 稍后再说）就不再收
-- 兜底：网络失败提示「已保存到本机」并照常放人进游戏；「稍后再说」随时可跳过
-- 不打扰的情况：`gp.isLoggedOut()`（主动退出登录）、带 `start/autoplay` 参数的自动开跑场景；每次进入页面最多问一次（`retry()` 后重新计）
+- 保存链路与其他页面完全一致：`saveLocalProfile` → `markLoggedIn` → `markDirty` → `pushLocalProfile` → `ensureIdentity`；成功后把本地的临时头像（`http://tmp/...` / `wxfile://...` / 默认图）回填为服务端 `https://` 正式地址（判定只看 `https://`，不能看 `indexOf('http')`，临时路径也以 `http://` 开头）
+- 本地没有 ≠ 服务端没有：浮层出现的同时后台 `syncFromServer()` 问一次，服务端若已有完整资料就悄悄收起浮层（换机 / 重装自动带回）；用户一旦动过浮层（选头像 / 输昵称）就不再收
+- 兜底：上传最多等 **6 秒**，超时或失败都提示「已保存到本机」并照常放人进游戏——弱网 / 断网不会把人困在浮层里
+- 不打扰的情况：只有带 `start/autoplay` 的调试 / 演示参数不拦，以及画面加载失败（只有重试）；**主动退出登录过的人进游戏前同样要留名**。每次进入页面最多问一次（`retry()` 后重新计）
 
 ## 3. 防重复与可靠性
 

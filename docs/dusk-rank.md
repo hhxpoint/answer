@@ -105,7 +105,7 @@ rank = 1 + COUNT(*) FROM dusk_best
 | `BAD_REQUEST` | 400 | 里程为空 / ≤0 / 超上限 / 非数字 |
 | `TOO_MANY` | 429 | 同一用户一小时超过 120 次提交 |
 
-### GET `/couple-api/dusk/rank?limit=50`
+### GET `/couple-api/dusk/rank?limit=100`
 
 `limit` 默认 50、上限 100。响应：
 
@@ -115,7 +115,7 @@ rank = 1 + COUNT(*) FROM dusk_best
   "me": { "rank": 12, "id": 9, "nickname": "我自己", "avatar": "", "dist": 1240, "at": 1797000000000 } }
 ```
 
-`me` 独立返回，**即使不在前 50 名也能显示自己的名次**。
+`me` 独立返回，**即使不在前 100 名也能显示自己的名次**。页面一次拉 100 条，窗口里翻得完。
 
 ### GET `/couple-api/dusk/me`
 
@@ -132,29 +132,45 @@ rank = 1 + COUNT(*) FROM dusk_best
 
 ## 5. 前端交互契约
 
-游戏结算画面（`0.34` 标题 / `0.46` 成绩 / `0.66` 重开 / `0.76` 分享）**中间偏下没有空位**，
-硬塞榜单会挡住「轻触再走一程」。所以分成两级：
+小程序**不能**从画布里调起转发（`wx.shareAppMessage` 是小游戏 API），转发只能由页面上的
+`<button open-type="share">` + `onShareAppMessage` 完成。所以游戏页的结算与分享都在 WXML 里：
 
 ```
-跑完 → 贴底结算条        本轮 1240 米 · 第 12 名 ›
-        （点一下）
-     → 半屏榜单          我的最好 1240 米 · 第 12 名 / 88 位旅人
-                         [1 夜行        1500 米]
-                         [2 我自己      1240 米]  ← 描边高亮
+跑完 → 等 420ms（把画布上的结算字整个盖住）
+     → 一张「写给暮色的明信片」         村落 · 日落 19:20
+        把半座山谷，走成了灯
+        屋顶上有猫，烟囱里有晚饭
+        842 米 / 拾光 63 / 点灯 14
+        今夜第 12 名 · 共 184 位旅人
+        [寄一张明信片]  ← 原生转发，标题与路径带 d/l
+        [看里程榜] [再走一程]
+     → 半屏榜单（固定窗口 7 行，右侧滑条，最多 100 人）
+        我的最好 842 米 · 第 6 名
+        [6 林间有风 1005 米]  ← 自己在榜内时描边高亮
 ```
 
 关键设计：
 
-- **结算条只贴底**，不侵入 0.6 以下的按钮区；诊断胶囊在它出现时上移 92rpx；
-- **先出里程、后补名次**：`over` 事件一到就先显示本轮米数，提交回来再补名次。
-  这样断网的人也能看到自己跑了多少，而不是「什么都没有」；
-- **拿不到名次就不显示名次**，宁可只写「看榜」，也不编一个数字；
-- **`state → run/intro` 自动收起**结算条与榜单（`again()` 走 `title → intro`，会发 `state` 事件）；
+- **结算文案按里程分档**（`moodLine`），地名小句取自 `zones.js` 的同一句；页面只镜像展示字符串；
+- **先出里程、后补名次**：`over` 一到先把数字备好，提交回来再补「第 N 名 · 共 M 位」。
+  断网的人也能看到自己跑了多少，而不是「什么都没有」；拿不到名次就不编数字；
+- **明信片分享**：`onShareAppMessage` 只在**结算态**且里程 > 20 米时带 `from=share&d=…&l=…`；
+  跑动中从右上角菜单分享，只给通用文案，不夹带上一局数字；
+- **再走一程**：直接调 `game.again(seed)` + `world.snap()`（与画布「轻触再走一程」同一条路），
+  并等满画布要求的 0.9 秒；`state → intro` 仍会自动收起明信片；
+- **榜单固定窗口**：窗口恒为 7 行（7 × 104rpx = 728rpx），列表在内部滚动，版式不随人数变化；
+- **右侧滑条**：`bindscroll` 用 `scrollTop / (content - viewport)` 求比例，换算成 rpx 的
+  `top / height`；静止 1 秒淡到 35% 透明度，不抢名单；可按住拖动（`catchtouchmove`），
+  手指纵坐标按窗口高度反算 `scrollTop`；
+- **滑条 / scroll-top 都是数据驱动**：拖动时若算出的值与当前值相同，会 +1px 再写一次，
+  否则 `scroll-top` 属性不变、列表不跟手；重开榜单时在 0/1px 之间微调，保证回到顶部；
+- **`state → run/intro` 自动收起**结算与榜单（`again()` 走 `title → intro`，会发 `state` 事件）；
 - **全部用 `hidden` 切换，不用 `wx:if`**：canvas 页面反复增删节点容易触发 `removeTextView:fail`；
 - **`over` 的处理必须延后到 `setTimeout(0)` 且内部自带 `try/catch`**。
   因为 `over` 是在 `game.update()` 的帧循环里同步 `emit` 的，万一处理函数抛错，
   会被 app 的 frame 捕获器记成「画面异常」——**排行榜的小毛病会变成游戏的显性故障**。
-  而一旦延后，外层 `try` 就接不住了，所以回调内部必须自己兜。
+  而一旦延后，外层 `try` 就接不住了，所以回调内部必须自己兜；
+- **`autoplay`（演示模式）不弹结算、不提交成绩**：机器人跑出来的里程不该出现在人的榜单上。
 
 ---
 
@@ -219,7 +235,7 @@ app.use('/couple-api/dusk', require('./dusk').router);
 ## 9. 回归清单
 
 ```bash
-node tests/dusk-rank-ui.test.js                 # 33 项：页面逻辑（桩）
+node tests/dusk-rank-ui.test.js                 # 48 项：页面逻辑（桩，含滑条/分享/重开）
 DUSK_TEST_TOKEN=… node tests/dusk-rank-live.test.js  # 19 项：真实链路
 node tests/dusk-canvas-query.test.js           # canvas 查询（防止改坏加载）
 node tests/profile-guard.test.js               # 门禁豁免

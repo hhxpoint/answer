@@ -97,7 +97,8 @@ function makePage() {
   page._pageGen = 1;
   page._pushErr = function (w, m) { this._errs = (this._errs || []).concat([w + ':' + m]); };
   const events = makeEvents();
-  page._app = { game: { events } };
+  // 引擎刚进入 over 后才会发 over 事件；这里同样让桩处于结算态，结算明信片才会浮上来
+  page._app = { game: { state: 'over', stateT: 2, events } };
   page._events = events;
   return page;
 }
@@ -123,8 +124,11 @@ function ok(cond, label, extra) {
     ok(rankMock.identityCalls >= 1, 'A: 进游戏时静默补了一次身份');
 
     page._events.emit('over', { dist: 1240, lit: 7, cause: 'night', newBest: true });
-    await tick(); // 结算条在下一轮事件循环出现（不占用帧时间）
-    ok(page.data.barShow === true && page.data.barDist === 1240, 'A: 一死就出结算条带里程', { barDist: page.data.barDist });
+    await tick(); // over 在下一轮事件循环处理（不占用帧时间）
+    ok(page.data.barShow === false, 'A: 明信片不会抢在倒下的那一刻弹出');
+    await tick(460); // 留一拍给画布里的黄昏，再浮上明信片
+    ok(page.data.barShow === true && page.data.barDist === 1240, 'A: 随后出结算明信片带里程', { barDist: page.data.barDist });
+    ok(page.data.settleLit === 7 && page.data.settleZone === '山谷', 'A: 结算文案用到本局灯数与地名兜底', { lit: page.data.settleLit });
     ok(page.data.barPending === true && page.data.barRank === 0, 'A: 名次未回前显示统计中');
 
     resolveSubmit({ best: 1240, isNewBest: true, rank: 12, total: 88, prevBest: 900, prevRank: 15, rankDelta: 3 });
@@ -143,7 +147,7 @@ function ok(cond, label, extra) {
     const page = makePage();
     page._hookRank();
     page._events.emit('over', { dist: 360 });
-    await tick();
+    await tick(460);
     ok(page.data.barShow === true && page.data.barDist === 360, 'B: 断网仍显示本轮里程');
     ok(page.data.barPending === false, 'B: 不再显示统计中');
     ok(page.data.barRank === 0, 'B: 断网不编造名次', page.data.barRank);
@@ -155,7 +159,7 @@ function ok(cond, label, extra) {
     const page = makePage();
     page._hookRank();
     page._events.emit('over', { dist: 120 });
-    await tick();
+    await tick(460);
     page.data.rankOpen = true;
     page._events.emit('state', { from: 'over', to: 'run' });
     ok(page.data.barShow === false, 'C: 新一局收起结算条');
@@ -177,7 +181,7 @@ function ok(cond, label, extra) {
     const page = makePage();
     page._hookRank();
     page._events.emit('over', { dist: 980 });
-    await tick();
+    await tick(460);
     page.openRank();
     ok(page.data.rankOpen === true, 'D: 榜单打开');
     ok(page.data.rankLoading === true, 'D: 先进入加载态');
@@ -190,9 +194,35 @@ function ok(cond, label, extra) {
     ok(page.data.rankList[2].nickname === '旅人' && page.data.rankList[2].initial === '旅', 'D: 空昵称有兜底', page.data.rankList[2].nickname);
     ok(page.data.rankMe && page.data.rankMe.rank === 2, 'D: 我的名次可见', page.data.rankMe && page.data.rankMe.rank);
     ok(page.data.rankMe.initial === '我', 'D: 我的无头像用首字占位', page.data.rankMe.initial);
-    ok(rankMock.lastLimit === 50, 'D: 默认拉 50 条', rankMock.lastLimit);
+    ok(rankMock.lastLimit === 100, 'D: 一次拉 100 条（窗口里翻得完）', rankMock.lastLimit);
+    ok(page.data.rankBarShow === false, 'D: 不足一屏不出现滑条');
     page.closeRank();
     ok(page.data.rankOpen === false, 'D: 收起榜单');
+  }
+
+  // ---------- D2. 长名单：固定窗口 + 右侧滑条
+  {
+    rankMock.nextRank = {
+      total: 184,
+      me: { id: 9, rank: 6, nickname: '我自己', avatar: '', dist: 980 },
+      list: Array.from({ length: 12 }, (_, i) => ({
+        id: i + 1, rank: i + 1, nickname: '旅人' + (i + 1), avatar: '', dist: 2000 - i * 90,
+      })),
+    };
+    const page = makePage();
+    page._hookRank();
+    page._events.emit('over', { dist: 980 });
+    await tick(460);
+    page.openRank();
+    await tick();
+    ok(page.data.rankBarShow === true, 'D2: 超过 7 行出现滑条');
+    ok(page.data.rankThumbH > 0 && page.data.rankThumbH < 728, 'D2: 滑块按比例收缩', page.data.rankThumbH);
+    ok(page.data.rankThumbTop === 0, 'D2: 初始在顶部');
+    page.onRankScroll({ detail: { scrollTop: 130 } }); // 12 行：内容 260px，视口 182px
+    ok(page.data.rankThumbTop === 152, 'D2: 滚动后滑块跟着走', page.data.rankThumbTop);
+    page.onRankScroll({ detail: { scrollTop: 260 } });
+    ok(page.data.rankThumbTop === 728 - page.data.rankThumbH, 'D2: 滚到底滑块贴底');
+    page.closeRank();
   }
 
   // ---------- E. 拉榜失败：明确提示，不白屏
@@ -201,7 +231,7 @@ function ok(cond, label, extra) {
     const page = makePage();
     page._hookRank();
     page._events.emit('over', { dist: 200 });
-    await tick();
+    await tick(460);
     page.openRank();
     await tick();
     ok(page.data.rankLoading === false, 'E: 失败后退出加载态');
@@ -247,6 +277,43 @@ function ok(cond, label, extra) {
     resolveSubmit({ best: 100, isNewBest: true, rank: 1, total: 1, prevRank: 0, rankDelta: 0 });
     await tick(60);
     ok(page.data.barRank === 0, 'H: 离开页面后丢弃迟到结果', page.data.barRank);
+  }
+
+  // ---------- I. 再走一程：只接结算态的点击，并换一片山谷
+  {
+    const page = makePage();
+    const calls = [];
+    page._app.game = {
+      state: 'over',
+      stateT: 2,
+      events: page._events,
+      again(seed) { calls.push(seed); this.state = 'title'; },
+    };
+    page._app.world = { snap() { calls.push('snap'); } };
+    page.data.barShow = true;
+    page.again();
+    ok(calls.length === 2 && typeof calls[0] === 'number' && calls[1] === 'snap', 'I: 结算态下开新局并重铺山谷', calls);
+    ok(page.data.barShow === false, 'I: 新局后收起明信片');
+
+    page._app.game.state = 'run';
+    page.again();
+    ok(calls.length === 2, 'I: 跑动中不会误开新局');
+  }
+
+  // ---------- J. 明信片分享：带这一程的里程与灯数
+  {
+    const page = makePage();
+    page._app.game = { state: 'over', events: page._events };
+    page._lastRun = { dist: 980, lit: 7, light: 41, hour: 19.2, zone: 'village', newBest: false };
+    const msg = page.onShareAppMessage();
+    ok(msg.title.indexOf('980 米') >= 0 && msg.title.indexOf('7 盏灯') >= 0, 'J: 分享标题带里程与灯数', msg.title);
+    ok(msg.path === '/packageDusk/pages/play/play?from=share&d=980&l=7', 'J: 分享路径带 from/d/l', msg.path);
+    const tl = page.onShareTimeline();
+    ok(tl.query === 'from=share&d=980&l=7' && tl.title.indexOf('一路向晚') >= 0, 'J: 朋友圈同样带数字', tl.query);
+
+    page._app.game.state = 'run';
+    const generic = page.onShareAppMessage();
+    ok(generic.path.indexOf('from=share') >= 0 && generic.path.indexOf('d=') < 0, 'J: 跑动中分享不夹带上一局数字', generic.path);
   }
 
   console.log(process.exitCode ? '\nRESULT: FAILED' : `\nRESULT: ALL PASS (${n} 项)`);
