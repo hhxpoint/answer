@@ -1,7 +1,7 @@
 <view class="xx-root" catchtouchmove="noop">
   <canvas id="xxCanvas" type="webgl" class="xx-canvas"
     bindtouchstart="onTouchStart" bindtouchmove="onTouchMove"
-    bindtouchend="onTouchEnd" bindtouchcancel="onTouchEnd"></canvas>
+    bindtouchend="onTouchEnd" bindtouchcancel="onTouchEnd" bindrendererror="onRenderError"></canvas>
 
   <view class="danger-vig {{hud.dangerHot ? 'hot' : ''}}" style="opacity: {{hud.dangerOpacity}};"></view>
   <view class="screen-flash" hidden="{{!flashOn}}" style="background: {{flashColor}};"></view>
