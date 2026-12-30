@@ -35,6 +35,8 @@ README.md（根目录）
 |---|---|
 | [architecture.md](architecture.md) | 新同学了解项目全局、子包划分、前后端通信方式 |
 | [changelog.md](changelog.md) | 追溯某个版本改了什么、涉及哪些文件 |
+| [crab-port-notes.md](crab-port-notes.md) | 「蟹蟹你」WebGL 分包架构、MpUI 契约、无尽跑酷与里程榜说明 |
+| [wechat-webgl-best-practices.md](wechat-webgl-best-practices.md) | 小程序 WebGL1 游戏移植、遮罩/RAF/字体/排行降级与上传验收最佳实践 |
 | [modules/overview.md](modules/overview.md) | 快速定位某个功能在哪个子包 |
 | [modules/couple/README.md](modules/couple/README.md) | 小火苗模块的产品设计、页面、数据结构、前端实现 |
 | [modules/couple/server.md](modules/couple/server.md) | 服务端接口、SQLite 表、WebSocket、管理后台、内容安全 |

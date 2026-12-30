@@ -9,15 +9,20 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 let passed = 0;
 const failures = [];
+const pending = [];
 function check(name, fn) {
   if (!MpUI && name !== '首页入口与 app.json 分包注册正确' && name !== 'WXML 遮罩层全部用 hidden，所有绑定方法都存在' && name.indexOf('onLoad') !== 0 && name.indexOf('完整 boot') !== 0) { console.log('SKIP (xiexieni sibling not found)', name); return; }
-  try { fn(); passed++; console.log('PASS', name); }
-  catch (e) { failures.push(name + ': ' + e.message); console.error('FAIL', name, e.message); }
+  try {
+    const r = fn();
+    if (r && typeof r.then === 'function') {
+      pending.push(r.then(() => { passed++; console.log('PASS', name); }, e => { failures.push(name + ': ' + e.message); console.error('FAIL', name, e.message); }));
+    } else { passed++; console.log('PASS', name); }
+  } catch (e) { failures.push(name + ': ' + e.message); console.error('FAIL', name, e.message); }
 }
 
 // ---------------------------------------------------------------- 最小 G 常量桩（与 meta/config 字段一致）
 function makeG() {
-  const zones = { surf: { name: '破浪海岸', land: true, skyA: '#4fd8e0', skyB: '#ffe0a8' }, city: { name: '旧港', top: '#123', mid: '#456', deep: '#789' } };
+  const zones = { 10: { name: '破浪浅滩' }, 11: { name: '潮间镜沙' }, surf: { name: '破浪海岸', land: true, skyA: '#4fd8e0', skyB: '#ffe0a8' }, city: { name: '旧港', top: '#123', mid: '#456', deep: '#789' } };
   const goalsFor = id => [{ k: 'score', n: 5000, text: '分数达到 5,000' }, { k: 'pearl', n: 30, text: '吃 30 颗珍珠' }];
   const STAGES = [];
   for (let i = 0; i < 50; i++) STAGES.push({ id: `1-${(i % 5) + 1}`, idx: i, ch: 0, n: (i % 5) + 1, name: '旧港关' + i, zone: 'city', goals: goalsFor('1-1'), prize: 80 });
@@ -29,7 +34,7 @@ function makeG() {
   const CHAPTERS = [];
   for (let i = 0; i < 11; i++) CHAPTERS.push({ n: i + 1, zone: i === 10 ? 'surf' : 'city', name: i === 10 ? '蟹蟹你 · 海岸' : '第一章 旧港' });
   return {
-    STAGES, CHAPTERS, ZONES: zones, WORD: ['借', '壳', '逃', '生'],
+    STAGES, CHAPTERS, ZONES: zones, WORD: ['蟹', '蟹', '有', '你'], CFG: { ZONE_LEN: 480, ENDLESS: [10, 11] },
     SHELLS: { teapot: { name: '茶壶', tag: '二段跳', desc: '能跳两下', price: 0 }, conch: { name: '海螺', tag: '护盾', desc: '多一层保护', price: 300 } },
     PETS: { gull: { name: '海鸥', tag: '跟随', price: 200 } },
     HATS: { cap: { name: '草帽', price: 150 } },
@@ -98,8 +103,10 @@ check('HUD 10Hz 限频且 purse 增量合并推送', () => {
   assert.strictEqual(p.hud.mode, 'stage');
   assert.strictEqual(p.hud.shellName, '茶壶' === p.hud.shellName ? '' : p.hud.shellName, 'bell shell uses conch/bell name');
   assert.strictEqual(p.hud.lettersShow, true);
-  assert.strictEqual(p.hud.letters[1].c, '壳');
+  assert.strictEqual(p.hud.letters[1].c, '蟹');
   assert.strictEqual(p.hud.letters[1].on, false);
+  assert.strictEqual(p.hud.letters[2].c, '有');
+  assert.strictEqual(p.hud.letters[3].c, '你');
   ui.dispose();
 });
 
@@ -325,7 +332,63 @@ check('完整 boot（桩 bundle）→ RAF 看门狗 → 隐藏恢复 → onUnloa
   delete require.cache[bundlePath];
 });
 
-setTimeout(() => {
+
+check('无尽 HUD 景观/进度/最佳里程字段与无尽结算视图', () => {
+  const { ui, last } = makeUI({ bestDist: 1200 });
+  assert.strictEqual(last().saveView.bestDistText, '1,200 m');
+  ui.show('run');
+  ui.hud({ score: 300, dist: 150, along: 120, pearls: 5, mult: 1, zone: 10, bestDist: 1200, letters: [true, false, true, true] });
+  const p = last().hud;
+  assert.strictEqual(p.mode, 'endless');
+  assert.strictEqual(p.zoneName, '破浪浅滩');
+  assert.strictEqual(p.nextZoneName, '潮间镜沙');
+  assert.strictEqual(p.zonePct, 25);
+  assert.strictEqual(p.bestDistText, '1,200');
+  ui.over({ score: 3000, best: 5000, isBest: false, pearls: 20, topMult: 3, near: 1, dist: 1500, bestDist: 1500, isDistBest: true, cause: 'box', stage: null, missions: [], ach: [] });
+  const o = last().over;
+  assert.strictEqual(o.isEndless, true);
+  assert.strictEqual(o.bestDistText, '1,500');
+  assert.strictEqual(o.isDistBest, true);
+  assert.strictEqual(o.idText, '无尽海岸');
+  ui.dispose();
+});
+
+check('排行榜按钮/弹层/本地纪录与网络失败离线兜底', () => {
+  const p = makePage();
+  p.data.screen = 'title';
+  const uiCalls = [];
+  p._ui = { call: (...a) => uiCalls.push(a) };
+  p.btnRankGo();
+  assert.strictEqual(p.data.rankShow, false);
+  assert.ok(uiCalls.some(c => c[0] === 'endless'));
+  p.btnRank();
+  assert.strictEqual(p.data.rankShow, true);
+  assert.strictEqual(p.data.rankTab, 'global');
+  onRankTabLocal(p);
+  assert.strictEqual(p.data.rankTab, 'local');
+  p.btnCloseRank();
+  assert.strictEqual(p.data.rankShow, false);
+
+  p.onLoad({});
+  p.data.screen = 'run';
+  p._onUi({ screen: 'run', hud: { mode: 'endless', distText: '320 m' } });
+  assert.strictEqual(p.data.screen, 'run');
+  p._topMe = { rank: 5, dist: 800 };
+  p._topList = [{ rank: 4, dist: 500 }];
+  assert.ok(p._rankHintFor({ distText: '300 m' }).indexOf('超越第 4 名') >= 0);
+  p._onUi({ screen: 'over', over: Object.assign({}, p.data.over, { isEndless: true, distText: '1,280 m', scoreText: '8,600', title: '测试结算', bestDistText: '1,280' }) });
+  assert.strictEqual(p.data.rankList.length, 0);
+  const local = p._localRows([{ dist: 1280, score: 8600, at: 1700000000000 }]);
+  assert.strictEqual(local[0].distText, '1,280');
+  assert.strictEqual(local[0].topClass, 'top1');
+  return new Promise(resolve => setTimeout(resolve, 200)).then(() => {
+    assert.ok(String(p.data.over.rankText || '').length > 0, 'over.rankText filled even offline');
+    p.onUnload();
+  });
+});
+function onRankTabLocal(p) { p.onRankTab({ currentTarget: { dataset: { tab: 'local' } } }); }
+
+Promise.all(pending).then(() => {
   console.log(`\nCRAB_TESTS passed=${passed} failed=${failures.length}`);
   if (failures.length) { failures.forEach(f => console.error(' -', f)); process.exit(1); }
-}, 50);
+});

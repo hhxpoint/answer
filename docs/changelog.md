@@ -56,6 +56,17 @@
 
 ## 二、小程序版本历史
 
+### 1.65.0 · 2026-12-30 · 蟹蟹你无尽海岸跑酷、全服里程榜与独立改版清理
+
+- **无尽跑酷升级为主玩法**：标题页主 CTA 改为「开始无尽奔跑」（右侧直接显示个人最远里程），下方新增醒目的「🏆 里程排行榜」入口；五站海岸胶囊（11-1..11-5）与壳铺/地图/任务保留。首页 `.crab-entry` 副标题同步改为「无尽海岸跑酷 · 沿途换景 · 冲击里程榜」。
+- **多变景观池**：无尽池扩为 12 区循环（5 片海岸新景 + 7 片特色海域交错），每段 480 米平滑切换天空/雾/海水色与生态并弹景观名提示；HUD 无尽模式新增 `.endless-card`（当前里程大字、最佳里程、当前景观名、下一片景观进度条、「再跑 N 米可超越第 X 名」提示），原集字改「蟹蟹有你」。
+- **全服里程排行榜 + 本地纪录**：
+  - 新增 `utils/crab-rank.js` 对接 `hhxpoint.me/couple-api/crab`（服务端独立 `crab_best`/`crab_runs` 表，按历史最远里程排名、同里程先达成者靠前，接口侧限流与输入清洗）。401 只清 `couple_token` 重登一次，不碰用户资料缓存；所有失败 resolve `null` 不影响游戏。
+  - 新增里程榜弹层（全服榜/本地纪录双 tab、我的战绩条、前三名金银铜徽标、头像加载失败回退昵称首字、公开榜降级与空态「去跑一局」）；结算页无尽模式以 84rpx 金色大字突出奔跑距离、新纪录徽章、个人最远里程与名次条，点击名次条即可打开里程榜。
+- **独立改版文案清理**：清理历史遗留的旧版标题与第三方署名/链接描述，统一品牌为「蟹蟹你」；继续保留 three.js MIT 许可头与 Chiron GoRound TC `OFL.txt` 许可文件。
+- **修复与测试**：修复 `MpUI.hud` 在无尽模式下 `zonePct` 暂时性死区（TDZ）引用导致首帧报错的问题；`tests/crab-play.test.js` 扩至 11 项（新增无尽 HUD/结算字段、排行弹层切换、离线兜底与本地纪录断言）；`profile-guard` 与 `dusk-canvas-query` 全部通过。
+- **文档**：新增 `docs/wechat-webgl-best-practices.md` 与源仓 `xiexieni/docs/miniprogram-best-practices.md` 双端最佳实践沉淀。
+
 ### 1.64.8 · 2026-12-30 · 修复「蟹蟹你」微信画布 WebGL1 适配与地图/结算交互打磨
 
 - **修复**：1.64.7 在真实微信模拟器中卡在加载页（`Invalid context type [webgl2] for Canvas#getContext`），根因是微信 `<canvas type="webgl">` 只返回 WebGL1 上下文。改为优先 `canvas.getContext('webgl')`，着色器 `transpose` 改为 GLSL 1.00 兼容实现，默认走 `low` 轻量画质（关闭阴影与 HDR 后制）。
@@ -63,7 +74,7 @@
 - **适配修复**：章鱼触手骨骼贴图采样改为 WebGL1 `texture2D` + 共享 `xxBoneTexSize` uniform；内层 IIFE 形参注入 shim 的 `window` / `requestAnimationFrame` 等只读全局名；补 `URLSearchParams` 最小垫片（修复 `toTitle` 抛错导致主循环未启动）。
 - **验证**：`tests/crab-play.test.js` 9/9 通过（画布桩改为 WebGL1）；Chrome 强制 WebGL1 上下文 E2E 通过；微信开发者工具模拟器实测加载 5→100% 进入标题页，`11-4` 实跑分数 `236→287`、里程 `61 m→87 m` 持续增长，暂停/壳铺/地图/任务面板均正常且为简体中文（模拟器内 WebGL 画布悬浮层盖住 WXML 属工具已知现象，真机同层渲染正常）。
 
-### 1.64.7 · 2026-12-30 · 新增「蟹蟹你」竖版分包（借壳逃生海岸番外 · 简体 WebGL2 原生跑酷）
+### 1.64.7 · 2026-12-30 · 新增「蟹蟹你」竖版分包（海岸跑酷番外 · 简体 WebGL 原生跑酷）
 
 - **类型**：新功能（游戏分包 + 首页入口）
 - **需求**：首页在「一路向晚」（`dusk-entry`）正下方新增「蟹蟹你」入口卡片，点进后竖屏游玩《蟹蟹你》海岸番外（第 11 章五站：破浪上岸 / 镜沙之镜 / 椰影摇曳 / 夕港金光 / 蓝泪荧光）；游戏文案全部简体中文。
@@ -74,8 +85,8 @@
 | 文件 | 改动 |
 |---|---|
 | `app.json` | `subPackages` 新增 `{ root: "packageCrab", pages: ["pages/play/play"] }`；不加入 `preloadRule`（主包预下载体积不受影响）；非独立分包 |
-| `pages/index/index.wxml` `.js` `.wxss` | `.dusk-entry` 与 `<swiper>` 之间插入 `.crab-entry` 卡片（🦀 图标 + 青蓝到暖珊瑚浅渐变，文案「借壳逃生番外 · 冲上海滩 · 五站海岸跑酷」），`goCrab()` `wx.navigateTo` 到 `/packageCrab/pages/play/play`（失败 toast 提示） |
-| `packageCrab/pages/play/play.{js,json,wxml,wxss}` | 全屏 `canvas#xxCanvas type="webgl"`；启动 `canvas.getContext('webgl2')`（不支持时给出明确提示页与重试按钮）；`dpr<=2` 缩放；`MpUI` 补丁通过 `__xxUiSink` 转 `setData`；遮罩层（加载 / 首页 / HUD / 暂停 / 过关 / 失败 / 壳铺 / 地图 / 任务）一律用 `hidden` 切换且 WXSS 强制 `[hidden]{display:none!important}`，不销毁 canvas；双通道 RAF 看门狗（canvas RAF 2.5s 不动时切 timer 驱动）；`onHide`/`onShow` 调 `bridge.setHidden` 并重置帧时钟；`onUnload` 清定时器、取消 RAF、调 `bridge.dispose()` 且拦截卸载后的 `setData`；支持 `?stage=11-1..11-5` 参数与分享卡片带关号 |
+| `pages/index/index.wxml` `.js` `.wxss` | `.dusk-entry` 与 `<swiper>` 之间插入 `.crab-entry` 卡片（🦀 图标 + 青蓝到暖珊瑚浅渐变，文案「海岸跑酷 · 五站海岸挑战」），`goCrab()` `wx.navigateTo` 到 `/packageCrab/pages/play/play`（失败 toast 提示） |
+| `packageCrab/pages/play/play.{js,json,wxml,wxss}` | 全屏 `canvas#xxCanvas type="webgl"`；启动优先 `canvas.getContext('webgl')`（初版曾误用 webgl2，于 1.64.8 修正）；`dpr<=2` 缩放；`MpUI` 补丁通过 `__xxUiSink` 转 `setData`；遮罩层（加载 / 首页 / HUD / 暂停 / 过关 / 失败 / 壳铺 / 地图 / 任务）一律用 `hidden` 切换且 WXSS 强制 `[hidden]{display:none!important}`，不销毁 canvas；双通道 RAF 看门狗（canvas RAF 2.5s 不动时切 timer 驱动）；`onHide`/`onShow` 调 `bridge.setHidden` 并重置帧时钟；`onUnload` 清定时器、取消 RAF、调 `bridge.dispose()` 且拦截卸载后的 `setData`；支持 `?stage=11-1..11-5` 参数与分享卡片带关号 |
 | `packageCrab/engine/bundle.js` `packageCrab/fonts/*` | 由 `xiexieni` `tools/build-miniprogram.mjs` 生成：`bundle.js` 约 1.17 MB（含 three.js MIT 许可头 `legalComments:'inline'`），简体子集字体 `game-900.woff2`（93.6 KB）与 `OFL.txt` 随包分发；整个分包约 1.28 MB，远低于 2 MB 上限 |
 | `tests/profile-guard.test.js` | 豁免列表加 `packageCrab/pages/play/play`（与 `packageDusk` 一致，纯游戏页不强拦资料门禁） |
 | `tests/crab-play.test.js` | 新增 9 项：首页入口位置与 `goCrab` 路由、`app.json` 分包注册、WXML 遮罩 `hidden` 与全部事件绑定方法存在性、参数过滤、按钮回调、手势转发、`onReady`→RAF→`onHide/onShow`→`onUnload` 完整生命周期与卸载后 `setData` 拦截，以及 `MpUI` 视图桥字段/限频/商店/地图/结算契约（兄弟仓存在时执行） |
