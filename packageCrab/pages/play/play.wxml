@@ -227,7 +227,7 @@
         <view class="btn primary wide-btn" catchtap="btnNext">{{win.nextLabel}}{{win.nextShowArrow ? ' ›' : ''}}</view>
         <view class="btn-row">
           <view class="btn ghost half-btn" catchtap="btnAgain">再跑一次</view>
-          <view class="btn ghost half-btn" catchtap="btnHome">回标题</view>
+          <view class="btn ghost half-btn" catchtap="btnHome">{{win.homeLabel || '回标题'}}</view>
         </view>
       </view>
     </view>
@@ -301,8 +301,8 @@
       <view class="panel-title">关卡地图</view>
       <view class="pill star-pill">★ {{mapView.totalStars}}</view>
     </view>
-    <scroll-view scroll-x class="chap-scroll" enable-flex>
-      <view class="chap-pill {{item.on ? 'on' : ''}} {{item.locked ? 'locked' : ''}}" wx:for="{{mapView.chapters}}" wx:key="i" data-ch="{{item.i}}" catchtap="onMapChap">
+    <scroll-view scroll-x class="chap-scroll" enable-flex scroll-into-view="{{mapView.curChAnchor}}" scroll-with-animation>
+      <view id="chap-{{item.i}}" class="chap-pill {{item.on ? 'on' : ''}} {{item.locked ? 'locked' : ''}}" wx:for="{{mapView.chapters}}" wx:key="i" data-ch="{{item.i}}" catchtap="onMapChap">
         <view class="chap-name">{{item.name}}</view>
         <view class="chap-stars">{{item.starsText}}</view>
       </view>
