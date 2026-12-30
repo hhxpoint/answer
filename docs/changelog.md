@@ -56,6 +56,13 @@
 
 ## 二、小程序版本历史
 
+### 1.64.8 · 2026-12-30 · 修复「蟹蟹你」微信画布 WebGL1 适配与地图/结算交互打磨
+
+- **修复**：1.64.7 在真实微信模拟器中卡在加载页（`Invalid context type [webgl2] for Canvas#getContext`），根因是微信 `<canvas type="webgl">` 只返回 WebGL1 上下文。改为优先 `canvas.getContext('webgl')`，着色器 `transpose` 改为 GLSL 1.00 兼容实现，默认走 `low` 轻量画质（关闭阴影与 HDR 后制）。
+- **打磨**：字库补齐 WXML 字面汉字与 `着` 字形；地图章节条 `scroll-into-view` 自动定位当前章节；地图详情卡加暗色内衬与文字阴影保证亮色天空背景下的可读性；通关页副按钮在有本关数据时显示「关卡地图」并与主按钮去重。
+- **适配修复**：章鱼触手骨骼贴图采样改为 WebGL1 `texture2D` + 共享 `xxBoneTexSize` uniform；内层 IIFE 形参注入 shim 的 `window` / `requestAnimationFrame` 等只读全局名；补 `URLSearchParams` 最小垫片（修复 `toTitle` 抛错导致主循环未启动）。
+- **验证**：`tests/crab-play.test.js` 9/9 通过（画布桩改为 WebGL1）；Chrome 强制 WebGL1 上下文 E2E 通过；微信开发者工具模拟器实测加载 5→100% 进入标题页，`11-4` 实跑分数 `236→287`、里程 `61 m→87 m` 持续增长，暂停/壳铺/地图/任务面板均正常且为简体中文（模拟器内 WebGL 画布悬浮层盖住 WXML 属工具已知现象，真机同层渲染正常）。
+
 ### 1.64.7 · 2026-12-30 · 新增「蟹蟹你」竖版分包（借壳逃生海岸番外 · 简体 WebGL2 原生跑酷）
 
 - **类型**：新功能（游戏分包 + 首页入口）

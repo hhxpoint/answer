@@ -282,7 +282,7 @@ check('完整 boot（桩 bundle）→ RAF 看门狗 → 隐藏恢复 → onUnloa
   let rafSeq = 0;
   const fakeCanvas = {
     width: 0, height: 0,
-    getContext: type => (type === 'webgl2' ? { __gl2: true } : null),
+    getContext: type => (type === 'webgl' ? { __gl1: true } : null),
     requestAnimationFrame: fn => { const id = ++rafSeq; rafCallbacks.set(id, fn); return id; },
     cancelAnimationFrame: id => { rafCallbacks.delete(id); },
   };

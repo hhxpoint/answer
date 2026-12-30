@@ -113,6 +113,10 @@ Page({
 
   noop() {},
 
+  onRenderError(e) {
+    console.error('[crab] rendererror ' + JSON.stringify((e && e.detail) || {}));
+  },
+
   // ---------------------------------------------------------------- 启动与画布
   boot() {
     if (this._unloaded) return;
@@ -216,9 +220,9 @@ Page({
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
 
-      const gl = canvas.getContext('webgl2', GL_ATTRS);
+      const gl = canvas.getContext('webgl', GL_ATTRS) || canvas.getContext('webgl2', GL_ATTRS);
       if (!gl) {
-        this.fail('这台设备当前没有开启 WebGL2，3D 画面跑不起来。请升级微信后重试。');
+        this.fail('这台设备当前没有开启 WebGL，3D 画面跑不起来。请升级微信后重试。');
         return;
       }
 
@@ -243,7 +247,8 @@ Page({
       this._wdLastCount = this._rafCount;
       this._wdTimer = setInterval(() => this._watchdog(), 1500);
     } catch (err) {
-      console.error('[crab] start failed', err);
+      this._bootErrStack = err && err.stack ? String(err.stack) : String(err);
+      console.error('[crab] start failed', this._bootErrStack);
       this.fail('游戏启动失败：' + briefErr(err));
     }
   },

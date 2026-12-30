@@ -2,15 +2,15 @@
 
 ## 架构一句话
 
-网页版 three.js 游戏（`xiexieni` 仓）不改动主玩法代码，通过 `mp/` 下的浏览器环境垫片 + `G.UI` 视图桥，在小程序页面 `<canvas type="webgl">` 上原生跑 WebGL2，界面文字与按钮用 WXML 原生渲染（`hidden` 切换），两端只靠 `MpUI` 的 JSON patch 通信。
+网页版 three.js 游戏（`xiexieni` 仓）不改动主玩法代码，通过 `mp/` 下的浏览器环境垫片 + `G.UI` 视图桥，在小程序页面 `<canvas type="webgl">` 上原生跑 WebGL（微信画布上下文为 WebGL1），界面文字与按钮用 WXML 原生渲染（`hidden` 切换），两端只靠 `MpUI` 的 JSON patch 通信。
 
 - 游戏侧仓库：`xiexieni`（`mp/dom-shim.js`、`mp/mp-ui.js`、`mp/entry.js`、`tools/build-miniprogram.mjs`）。
 - 小程序侧产物：`packageCrab/engine/bundle.js`、`packageCrab/fonts/`（本仓只接收产物，不手改 bundle）。
 - 页面壳：`packageCrab/pages/play/play.js|wxml|wxss|json`。
 
-## 为什么必须 WebGL2
+## WebGL 上下文（微信画布用 WebGL1）
 
-自定义着色器使用 GLSL 3.0 的 `textureSize`、`transpose`；强制 `webgl`（WebGL1）会在编译着色器时报 `no matching overloaded function` 并导致渲染器创建失败。因此 `play.js` 显式 `canvas.getContext('webgl2', GL_ATTRS)`，`dom-shim` 的 `cv.getContext` 对 `'webgl2'`/`'webgl'` 均返回同一个 `gl`。设备不支持 WebGL2 时显示简体失败页与「重新加载」按钮。
+微信 `<canvas type="webgl">` 与离屏画布只开放 WebGL 1.0 上下文（调用 `getContext('webgl2')` 会报 `Invalid context type [webgl2]` 并返回 `null`）。游戏渲染器 three.js r160 原生支持 WebGL1 回退，`js/sea.js` 的 `transpose` 已改为兼容 GLSL 1.00 的 `xxTranspose`，含 `fwidth` 的材质补 `extensions: { derivatives: true }`；章鱼触手 `SkinnedMesh` 的骨骼贴图采样在 three r160 默认用 GLSL 3.00 的 `texelFetch`/`textureSize`，已在 `tools/build-miniprogram.mjs` 对 WebGL1 环境替换 `ShaderChunk.skinning_pars_vertex` 为 `texture2D` 版本并用共享 uniform `xxBoneTexSize` 传骨骼贴图尺寸。`dom-shim` 固定 `deviceMemory=2` 与 `pointer: coarse` 使游戏走 `low` 轻量模式（关闭后制与阴影，规避 WebGL1 半浮点缓冲差异）。`play.js` 先取 `canvas.getContext('webgl', GL_ATTRS)`，失败再尝试 `webgl2`；两者都拿不到时显示简体失败页与「重新加载」按钮。
 
 ## 视图桥 MpUI 与页面约束
 
@@ -31,6 +31,21 @@
 - 字体通过 `wx.loadFontFace({ family:'Game', source:'/packageCrab/fonts/game-900.woff2', global:true })` 加载（Chiron GoRound TC 简体子集，SIL OFL 1.1，许可文本 `packageCrab/fonts/OFL.txt`），不打包进 JS。
 - 音频走 `wx.createWebAudioContext()` 封装；首次触摸时恢复 `AudioContext`。
 - 手机端 `dom-shim` 把 `navigator.deviceMemory` 置为 2，使 `main.js` 自动进入手机低负载模式（跳过半浮点后处理与阴影），在中低端真机上更稳、更省电。
+
+## 小程序全局环境垫片（`window` / `requestAnimationFrame` / `URLSearchParams`）
+
+- 微信小程序逻辑层预置了一批值为 `undefined` 且不可写的全局属性（如 `window`、`requestAnimationFrame`、`document`），`dom-shim` 里普通赋值 `globalThis.x = v` 会静默失败。
+- 因此采用双保险：
+  1. `setGlobal` 赋值后校验 `G[k] === v`，失败再 `Object.defineProperty`，同时镜像到 `env.window` 等 shim 对象；
+  2. `tools/build-miniprogram.mjs` 把 three 与全部游戏脚本包进同一个内层 IIFE，通过形参 `window, document, ..., requestAnimationFrame, cancelAnimationFrame, AudioContext, AudioBuffer, URLSearchParams` 从 `bootOriginals(env)` 传入 shim 值，词法形参直接屏蔽只读全局绑定。
+- 小程序 JS 引擎没有内置 `URLSearchParams`，`dom-shim` 提供了最小实现（支持 `get`/`has`/`append`/`toString`），使 `?stage=11-4` 分享参数逻辑正常工作。
+- 重新构建 bundle 后，`reLaunch` 不会清除小程序 CommonJS `require` 缓存，需重启模拟器（或开发者工具重新编译）才能加载新 bundle。
+
+## 开发者工具模拟器 WebGL 覆盖层说明
+
+- 在 Windows 微信开发者工具模拟器中，`<canvas type="webgl">` 被基础库放在悬浮层显示，普通 `<view>`（含加载层、HUD、弹窗）在模拟器截图里会被画布盖住（同项目「一路向晚」同样如此）；真机原生组件均支持同层渲染，`z-index` 正常生效。
+- 本页 WXML 覆盖层已按显式层级写好（`.xx-canvas` `z-index:0`、`.ov` `z-index:10`、`.modal-mask` `z-index:20`），并绑定 `bindrendererror` 记录真机同层渲染失败信息。
+- 2026-12-30 模拟器实测：首页入口位置正确（位于「一路向晚」正下方、swiper 正上方），点击可进入分包；加载进度 5→100%，进入 `title`；`11-4` 实跑分数 `236→287`、里程 `61 m→87 m` 持续增长；暂停面板正常打开。标题页、壳铺、关卡地图、任务强化、HUD、暂停弹窗 6 类 WXML 界面在模拟器中移开悬浮画布后逐一截图核验，排版正常且全部为简体中文。
 
 ## 重新构建与同步
 
