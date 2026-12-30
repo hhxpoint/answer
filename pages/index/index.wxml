@@ -63,6 +63,17 @@
   <view class="dusk-entry-arrow">›</view>
 </view>
 
+<!-- 蟹蟹你（借壳逃生番外 · 竖版海滩跑酷 · three.js WebGL，独立分包） -->
+<view class="crab-entry" bindtap="goCrab">
+  <view class="crab-entry-glow"></view>
+  <view class="crab-entry-icon">🦀</view>
+  <view class="crab-entry-text">
+    <view class="crab-entry-title">蟹蟹你</view>
+    <view class="crab-entry-sub">借壳逃生番外 · 冲上海滩 · 五站海岸跑酷</view>
+  </view>
+  <view class="crab-entry-arrow">›</view>
+</view>
+
 <swiper class="swiper" autoplay interval="3000" circular>
   <swiper-item>
     <image class="swiper-img" src="/assets/banner1.png"></image>

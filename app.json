@@ -216,6 +216,12 @@
       "pages": [
         "pages/play/play"
       ]
+    },
+    {
+      "root": "packageCrab",
+      "pages": [
+        "pages/play/play"
+      ]
     }
   ],
   "preloadRule": {

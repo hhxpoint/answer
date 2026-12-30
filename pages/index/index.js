@@ -57,6 +57,16 @@ Page({
     })
   },
 
+  // 蟹蟹你（竖版海滩跑酷 · 独立分包按需加载）
+  goCrab() {
+    wx.navigateTo({
+      url: '/packageCrab/pages/play/play',
+      fail: function () {
+        wx.showToast({ title: '打开失败，请重试', icon: 'none' });
+      }
+    })
+  },
+
   // 1. 开始答题 (因为是底部的 Tab 之一，必须用 switchTab)
   goQuiz() {
     wx.switchTab({
