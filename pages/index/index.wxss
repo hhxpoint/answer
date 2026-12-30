@@ -409,3 +409,45 @@ page[theme="dark"] {
 .dusk-entry-title { font-size: 32rpx; font-weight: 700; color: #5a3f3a; letter-spacing: 1rpx; }
 .dusk-entry-sub { margin-top: 6rpx; font-size: 22rpx; color: #9a7f7a; }
 .dusk-entry-arrow { position: relative; font-size: 40rpx; color: #c9a9a4; }
+
+/* ===== 蟹蟹你 入口（紧跟一路向晚下方） ===== */
+.crab-entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 8rpx 40rpx 8rpx;
+  padding: 24rpx 28rpx;
+  border-radius: 32rpx;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(224, 249, 246, 0.98), rgba(255, 232, 220, 0.96));
+  border: 1rpx solid rgba(112, 206, 204, 0.75);
+  box-shadow: 0 14rpx 34rpx rgba(24, 118, 128, 0.14);
+}
+.crab-entry:active { transform: scale(0.985); }
+.crab-entry-glow {
+  position: absolute;
+  right: -40rpx;
+  top: -70rpx;
+  width: 220rpx;
+  height: 220rpx;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(56, 224, 216, 0.38), rgba(56, 224, 216, 0));
+}
+.crab-entry-icon {
+  position: relative;
+  width: 76rpx;
+  height: 76rpx;
+  margin-right: 20rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffffff, #cdeee9);
+  box-shadow: 0 8rpx 18rpx rgba(36, 130, 138, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40rpx;
+  flex-shrink: 0;
+}
+.crab-entry-text { position: relative; flex: 1; }
+.crab-entry-title { font-size: 32rpx; font-weight: 700; color: #0c4d58; letter-spacing: 1rpx; }
+.crab-entry-sub { margin-top: 6rpx; font-size: 22rpx; color: #4c858e; }
+.crab-entry-arrow { position: relative; font-size: 40rpx; color: #6cb8bd; }

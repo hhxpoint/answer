@@ -83,7 +83,7 @@ const pages = [];
 (app.subPackages || []).forEach((s) => (s.pages || []).forEach((p) => pages.push(s.root + '/' + p)));
 // 豁免：完善资料页与用户中心（避免死循环）；一路向晚是全屏游戏页，进入时不该被资料门禁打断
 // （入口在首页，首页已注入守卫，用户进游戏前必然已过门禁）
-const SKIP = ['pages/welcome/welcome', 'pages/user/user', 'packageDusk/pages/play/play'];
+const SKIP = ['pages/welcome/welcome', 'pages/user/user', 'packageDusk/pages/play/play', 'packageCrab/pages/play/play'];
 let injected = 0;
 let missing = [];
 pages.forEach(function (p) {

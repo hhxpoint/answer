@@ -1,0 +1,394 @@
+<view class="xx-root" catchtouchmove="noop">
+  <canvas id="xxCanvas" type="webgl" class="xx-canvas"
+    bindtouchstart="onTouchStart" bindtouchmove="onTouchMove"
+    bindtouchend="onTouchEnd" bindtouchcancel="onTouchEnd"></canvas>
+
+  <view class="danger-vig {{hud.dangerHot ? 'hot' : ''}}" style="opacity: {{hud.dangerOpacity}};"></view>
+  <view class="screen-flash" hidden="{{!flashOn}}" style="background: {{flashColor}};"></view>
+
+  <!-- 加载 / 失败 -->
+  <view class="ov load-view" hidden="{{screen !== 'load'}}">
+    <view class="load-crab">🦀</view>
+    <view class="load-title">蟹蟹你</view>
+    <view class="load-sub">借壳逃生 · 上岸番外</view>
+    <view class="load-bar-wrap">
+      <view class="load-bar" style="width: {{loadPct}}%;"></view>
+    </view>
+    <view class="load-detail" hidden="{{!!loadFail}}">{{loadDetail}} {{loadPct}}%</view>
+    <view class="fail-box" hidden="{{!loadFail}}">
+      <view class="fail-msg">{{loadFail}}</view>
+      <view class="btn primary fail-btn" bindtap="onRetry">重新加载</view>
+    </view>
+    <view class="load-credit">原作 fuzeliang1《借壳逃生》· 番外改编</view>
+  </view>
+
+  <!-- 标题页 -->
+  <view class="ov title-view" hidden="{{screen !== 'title'}}">
+    <view class="top-bar">
+      <view class="pill pearl-pill"><text class="p-ico">🫧</text><text>{{saveView.pearlsText}}</text></view>
+      <view class="pill star-pill"><text class="s-ico">★</text><text>{{saveView.starCount}}</text></view>
+      <view class="spacer"></view>
+      <view class="pill icon-pill" catchtap="btnMute">{{saveView.muted ? '🔇' : '🔊'}}</view>
+    </view>
+
+    <view class="hero">
+      <view class="hero-badge">借壳逃生 · 上岸之后的新故事</view>
+      <view class="hero-title">蟹蟹你</view>
+      <view class="hero-sub">从小渔村冲上海滩，游过五站海岸</view>
+    </view>
+
+    <view class="gift-card" hidden="{{!saveView.gift}}" catchtap="btnClaim">
+      <view class="gift-left">
+        <view class="gift-title">🎁 今日上岸补给</view>
+        <view class="gift-sub">第 {{saveView.gift.day}} 天 · 点我领取</view>
+      </view>
+      <view class="gift-amt">{{saveView.gift.pearlsText}} 🫧</view>
+    </view>
+
+    <view class="cta-main-wrap" catchtap="btnStart">
+      <view class="cta-glow"></view>
+      <view class="cta-kicker">继续向海边出发</view>
+      <view class="cta-label">{{saveView.nextId}} · {{saveView.nextName}}</view>
+    </view>
+
+    <view class="btn endless-btn" catchtap="btnEndless">
+      <text>无尽冲浪</text>
+      <text class="endless-best" hidden="{{!saveView.hasBest}}">最高 {{saveView.bestText}}</text>
+    </view>
+
+    <view class="coast-box">
+      <view class="section-head">
+        <text>五站海岸</text>
+        <text class="sec-note">点站直接开跑</text>
+      </view>
+      <view class="coast-row">
+        <view class="coast-item" wx:for="{{coastStops}}" wx:key="id" style="--c: {{item.col}}; border-color: {{item.col}};" catchtap="btnPlayCoast" data-id="{{item.id}}">
+          <view class="coast-dot" style="background: {{item.col}};"></view>
+          <view class="coast-label">{{item.label}}</view>
+          <view class="coast-sub">{{item.sub}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="menu-row">
+      <view class="menu-card" catchtap="btnMap">
+        <view class="menu-ico">🗺️</view>
+        <view class="menu-name">关卡地图</view>
+        <view class="dot" hidden="{{!saveView.mapDot}}"></view>
+      </view>
+      <view class="menu-card" catchtap="btnShop">
+        <view class="menu-ico">🐚</view>
+        <view class="menu-name">壳铺</view>
+        <view class="dot" hidden="{{!saveView.shopDot}}"></view>
+      </view>
+      <view class="menu-card" catchtap="btnQuest">
+        <view class="menu-ico">📋</view>
+        <view class="menu-name">任务强化</view>
+        <view class="dot" hidden="{{!saveView.questDot}}"></view>
+      </view>
+    </view>
+
+    <view class="gesture-foot">左右滑换道 · 上滑跳 · 下滑缩壳 · 路口左右滑转弯</view>
+  </view>
+
+  <!-- 跑酷 HUD -->
+  <view class="ov hud-layer" hidden="{{screen !== 'run'}}">
+    <view class="hud-top">
+      <view class="pause-btn" catchtap="btnPause">Ⅱ</view>
+      <view class="score-box">
+        <view class="score-line">
+          <text class="score-num">{{hud.scoreText}}</text>
+          <text class="mult-badge" hidden="{{!hud.multShow}}" style="color: {{hud.multColor}};">{{hud.multText}}</text>
+        </view>
+        <view class="more-line" hidden="{{!hud.moreText}}">倍率加成 {{hud.moreText}}</view>
+      </view>
+      <view class="hud-pearls">🫧 {{hud.pearlsText}}<text class="purse-add" hidden="{{!purseAdd}}">{{purseAdd}}</text></view>
+    </view>
+
+    <view class="prog-wrap" hidden="{{hud.mode !== 'stage'}}">
+      <view class="prog-track"><view class="prog-fill" style="width: {{hud.progPct}}%;"></view></view>
+      <view class="prog-label">{{hud.close ? '快到终点了！' : '离上岸终点越来越近'}}</view>
+    </view>
+    <view class="prog-wrap boss-wrap" hidden="{{hud.mode !== 'boss'}}">
+      <view class="prog-track boss-track"><view class="boss-fill" style="width: {{hud.bossPct}}%;"></view></view>
+      <view class="prog-label">章鱼王血量 {{hud.bossHp}} / {{hud.bossMax}}</view>
+    </view>
+    <view class="dist-pill" hidden="{{hud.mode !== 'endless'}}">{{hud.distText}}</view>
+
+    <view class="letters-row" hidden="{{!hud.lettersShow}}">
+      <view class="letter-tile {{item.on ? 'on' : ''}}" wx:for="{{hud.letters}}" wx:key="index">{{item.c}}</view>
+    </view>
+
+    <view class="pows-col">
+      <view class="pow-chip" wx:for="{{hud.pows}}" wx:key="type">
+        <view class="pow-bar" style="background: {{item.color}}; width: {{item.k}}%;"></view>
+        <text class="pow-name">{{item.name}}</text>
+      </view>
+    </view>
+
+    <view class="intro-card" hidden="{{!intro}}">
+      <view class="intro-kicker">{{intro.id ? intro.id + ' · ' + intro.zoneName : intro.zoneName}}</view>
+      <view class="intro-name">{{intro.name}}</view>
+      <view class="intro-goal {{item.got ? 'done' : ''}}" wx:for="{{intro.goals}}" wx:key="k">
+        <text>{{item.got ? '✓' : '○'}} {{item.text}}</text>
+      </view>
+      <view class="intro-news" hidden="{{!intro.news}}">新机关：{{intro.news}}</view>
+    </view>
+
+    <view class="bang-box k-{{bang.kind}}" hidden="{{!bang}}">
+      <view class="bang-text">{{bang.text}}</view>
+      <view class="bang-sub" hidden="{{!bang.sub}}">{{bang.sub}}</view>
+    </view>
+
+    <view class="toast-box" hidden="{{!toastOn}}">
+      <view class="toast-title">{{toast.title}}</view>
+      <view class="toast-sub" hidden="{{!toast.sub}}">{{toast.sub}}</view>
+    </view>
+
+    <view class="pops-col">
+      <view class="pop-item k-{{item.kind}}" wx:for="{{pops}}" wx:key="id">{{item.text}}</view>
+    </view>
+
+    <view class="hud-bottom">
+      <view class="shell-chip">
+        <text class="shell-ico">{{hud.shellIcon}}</text>
+        <view class="shell-txt">
+          <view class="shell-name">{{hud.shellName}}</view>
+          <view class="shell-tag">{{hud.shellTag}}</view>
+          <view class="hp-pips" hidden="{{!hud.isBell}}">
+            <view class="hp-pip {{item ? 'on' : ''}}" wx:for="{{hud.hpPips}}" wx:key="index"></view>
+          </view>
+          <view class="fuel-bar" hidden="{{!hud.isCan}}"><view class="fuel-fill" style="width: {{hud.fuelPct}}%;"></view></view>
+        </view>
+        <view class="chest-badge" hidden="{{!hud.chests}}">🎁 {{hud.chests}}</view>
+      </view>
+      <view class="gauge-box {{hud.feverOn ? 'fever' : (hud.gaugeNear ? 'near' : '')}}">
+        <view class="gauge-track"><view class="gauge-fill" style="width: {{hud.gaugePct}}%;"></view></view>
+        <view class="gauge-label">{{hud.feverOn ? '狂潮全开！' : (hud.gaugeNear ? '快要狂潮' : '狂潮槽')}}</view>
+      </view>
+    </view>
+
+    <view class="hint-pill" hidden="{{!hintText}}">{{hintText}}</view>
+    <view class="gain-float" hidden="{{!gainText}}">{{gainText}}</view>
+  </view>
+
+  <!-- 暂停 -->
+  <view class="ov modal-mask" hidden="{{screen !== 'pause'}}" catchtouchmove="noop">
+    <view class="card pause-card" catchtap="noop">
+      <view class="card-kicker">暂停一下</view>
+      <view class="card-title">小螃蟹在壳里等你</view>
+      <view class="btn primary wide-btn" catchtap="btnResume">继续跑</view>
+      <view class="btn ghost wide-btn" catchtap="btnAgain">重跑这一局</view>
+      <view class="btn-row">
+        <view class="btn ghost half-btn" catchtap="btnMute">{{saveView.muted ? '打开声音' : '关掉声音'}}</view>
+        <view class="btn ghost half-btn" catchtap="btnHome">回标题</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 过关结算 -->
+  <view class="ov modal-mask" hidden="{{screen !== 'win'}}" catchtouchmove="noop">
+    <view class="card result-card" hidden="{{!win}}" catchtap="noop">
+      <scroll-view scroll-y class="result-scroll">
+        <view class="card-kicker">{{win.idText}}</view>
+        <view class="card-title {{win.gold ? 'gold' : ''}}">{{win.title}}</view>
+        <view class="stars-big">
+          <text class="star-b {{item ? 'on' : ''}}" wx:for="{{win.starsArr}}" wx:key="index">★</text>
+        </view>
+        <view class="goal-list">
+          <view class="goal-row {{item.on ? 'on' : ''}}" wx:for="{{win.goals}}" wx:key="text">
+            <text class="g-check">{{item.on ? '✓' : '○'}}</text>
+            <text class="g-text">{{item.text}}</text>
+            <text class="g-new" hidden="{{!(item.on && !item.had)}}">新达成</text>
+          </view>
+        </view>
+        <view class="score-hero">
+          <view class="sh-label">本局得分</view>
+          <view class="sh-num">{{win.scoreText}}</view>
+          <view class="sh-best new" hidden="{{!win.isBest}}">🏆 新纪录！</view>
+          <view class="sh-best" hidden="{{!win.showBest}}">历史最高 {{win.bestText}}</view>
+          <view class="sh-prize" hidden="{{!win.prizeText}}">关卡奖励 {{win.prizeText}} 🫧</view>
+        </view>
+        <view class="stat-grid">
+          <view class="stat-cell"><view class="sc-k">珍珠</view><view class="sc-v">{{win.pearlsText}}</view></view>
+          <view class="stat-cell"><view class="sc-k">最高倍率</view><view class="sc-v">{{win.multText}}</view></view>
+          <view class="stat-cell"><view class="sc-k">极限擦身</view><view class="sc-v">{{win.nearText}}</view></view>
+          <view class="stat-cell"><view class="sc-k">奔跑距离</view><view class="sc-v">{{win.distText}}</view></view>
+        </view>
+        <view class="chest-note" hidden="{{!win.chestTotal}}">🎁 路上宝箱额外开出 {{win.chestTotal}} 颗珍珠</view>
+        <view class="shell-note" hidden="{{!win.newShell}}">🐚 解锁新壳：{{win.newShell}}</view>
+        <view class="mini-mission {{item.done ? 'done' : ''}}" wx:for="{{win.missions}}" wx:for-item="m" wx:key="text">
+          <text class="mm-text">{{m.done ? '✓ ' : ''}}{{m.text}}</text>
+          <text class="mm-val">{{m.haveText}}/{{m.nText}} · +{{m.prizeText}}</text>
+        </view>
+        <view class="ach-note" wx:for="{{win.ach}}" wx:for-item="a" wx:key="name">🏅 达成成就「{{a.name}}」 {{a.prizeText}} 🫧</view>
+      </scroll-view>
+      <view class="result-btns">
+        <view class="btn primary wide-btn" catchtap="btnNext">{{win.nextLabel}}{{win.nextShowArrow ? ' ›' : ''}}</view>
+        <view class="btn-row">
+          <view class="btn ghost half-btn" catchtap="btnAgain">再跑一次</view>
+          <view class="btn ghost half-btn" catchtap="btnHome">回标题</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 失败结算 -->
+  <view class="ov modal-mask" hidden="{{screen !== 'over'}}" catchtouchmove="noop">
+    <view class="card result-card" hidden="{{!over}}" catchtap="noop">
+      <scroll-view scroll-y class="result-scroll">
+        <view class="card-kicker">{{over.idText}}</view>
+        <view class="card-title over-title">{{over.title}}</view>
+        <view class="togo-box" hidden="{{!over.hasStage}}">
+          <view class="togo-txt">{{over.togoText}}</view>
+          <view class="togo-track"><view class="togo-fill" style="width: {{over.togoPct}}%;"></view></view>
+        </view>
+        <view class="score-hero">
+          <view class="sh-label">本局得分</view>
+          <view class="sh-num">{{over.scoreText}}</view>
+          <view class="sh-best new" hidden="{{!over.isBest}}">🏆 新纪录！</view>
+          <view class="sh-best" hidden="{{!over.showBest}}">历史最高 {{over.bestText}}</view>
+        </view>
+        <view class="stat-grid">
+          <view class="stat-cell"><view class="sc-k">珍珠</view><view class="sc-v">{{over.pearlsText}}</view></view>
+          <view class="stat-cell"><view class="sc-k">最高倍率</view><view class="sc-v">{{over.multText}}</view></view>
+          <view class="stat-cell"><view class="sc-k">极限擦身</view><view class="sc-v">{{over.nearText}}</view></view>
+          <view class="stat-cell"><view class="sc-k">奔跑距离</view><view class="sc-v">{{over.distText}}</view></view>
+        </view>
+        <view class="mini-mission {{item.done ? 'done' : ''}}" wx:for="{{over.missions}}" wx:for-item="m" wx:key="text">
+          <text class="mm-text">{{m.done ? '✓ ' : ''}}{{m.text}}</text>
+          <text class="mm-val">{{m.haveText}}/{{m.nText}}</text>
+        </view>
+      </scroll-view>
+      <view class="result-btns">
+        <view class="btn primary wide-btn" catchtap="btnAgain">再来一次</view>
+        <view class="btn ghost wide-btn" catchtap="btnShop">去壳铺换个壳</view>
+        <view class="btn ghost wide-btn" catchtap="btnHome">{{over.homeLabel}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 壳铺 -->
+  <view class="ov panel-page" hidden="{{screen !== 'shop'}}" catchtouchmove="noop">
+    <view class="panel-head">
+      <view class="back-btn" catchtap="btnCloseShop">‹ 返回</view>
+      <view class="panel-title">壳铺</view>
+      <view class="pill pearl-pill">🫧 {{shopView.pearlsText}}</view>
+    </view>
+    <view class="tabs-row">
+      <view class="tab-btn {{item.on ? 'on' : ''}}" wx:for="{{shopView.tabs}}" wx:key="key" data-tab="{{item.key}}" catchtap="onShopTab">{{item.label}}</view>
+    </view>
+    <scroll-view scroll-y class="panel-scroll" catchtouchmove="noop">
+      <view class="shop-card {{item.sel ? 'sel' : ''}}" wx:for="{{shopView.items}}" wx:key="key" data-kind="{{item.kind}}" data-key="{{item.key}}" catchtap="onShopItem">
+        <view class="shop-ico">{{item.icon}}</view>
+        <view class="shop-info">
+          <view class="shop-name-line">
+            <text class="shop-name">{{item.name}}</text>
+            <text class="shop-tag">{{item.tag}}</text>
+          </view>
+          <view class="shop-desc">{{item.desc}}</view>
+        </view>
+        <view class="shop-btn {{item.sel ? 'is-sel' : (item.poor ? 'poor' : '')}}">{{item.btnText}}</view>
+      </view>
+    </scroll-view>
+    <view class="panel-foot">点卡片购买或换上 · 当前壳：{{shopView.selName}}</view>
+  </view>
+
+  <!-- 关卡地图 -->
+  <view class="ov panel-page map-page" hidden="{{screen !== 'map'}}" catchtouchmove="noop">
+    <view class="panel-head">
+      <view class="back-btn" catchtap="btnBack">‹ 返回</view>
+      <view class="panel-title">关卡地图</view>
+      <view class="pill star-pill">★ {{mapView.totalStars}}</view>
+    </view>
+    <scroll-view scroll-x class="chap-scroll" enable-flex>
+      <view class="chap-pill {{item.on ? 'on' : ''}} {{item.locked ? 'locked' : ''}}" wx:for="{{mapView.chapters}}" wx:key="i" data-ch="{{item.i}}" catchtap="onMapChap">
+        <view class="chap-name">{{item.name}}</view>
+        <view class="chap-stars">{{item.starsText}}</view>
+      </view>
+    </scroll-view>
+    <view class="nodes-grid">
+      <view class="node-cell {{item.sel ? 'sel' : ''}} {{item.shut ? 'shut' : ''}} {{item.xx ? 'xx' : ''}}"
+        wx:for="{{mapView.nodes}}" wx:key="idx" data-idx="{{item.idx}}" catchtap="onMapNode">
+        <view class="node-id">{{item.xx ? item.id : (item.shut ? '🔒' : item.n)}}</view>
+        <view class="node-stars">
+          <text class="ns {{item.star1 ? 'on' : ''}}">★</text>
+          <text class="ns {{item.star2 ? 'on' : ''}}">★</text>
+          <text class="ns {{item.star3 ? 'on' : ''}}">★</text>
+        </view>
+      </view>
+    </view>
+    <scroll-view scroll-y class="map-detail-scroll" hidden="{{!mapView.detail}}">
+      <view class="detail-card" hidden="{{!mapView.detail}}" style="background: {{mapView.detail.bg}};">
+        <view class="detail-head">
+          <view class="detail-title">{{mapView.detail.id}} · {{mapView.detail.name}}</view>
+          <view class="detail-stars">
+            <text class="ds {{s ? 'on' : ''}}" wx:for="{{mapView.detail.stars}}" wx:for-item="s" wx:key="index">★</text>
+          </view>
+        </view>
+        <view class="detail-zone">{{mapView.detail.zoneName}}<text class="boss-tag" hidden="{{!mapView.detail.boss}}">BOSS</text></view>
+        <view class="detail-goal {{item.got ? 'on' : ''}}" wx:for="{{mapView.detail.goals}}" wx:key="k">{{item.got ? '✓' : '○'}} {{item.text}}</view>
+        <view class="detail-news" hidden="{{!mapView.detail.news}}">新机关：{{mapView.detail.news}}</view>
+        <view class="detail-meta">
+          <text hidden="{{!mapView.detail.bestText}}">最高 {{mapView.detail.bestText}}</text>
+          <text class="dm-prize">过关奖 {{mapView.detail.prizeText}} 🫧</text>
+        </view>
+      </view>
+      <view class="daily-card" hidden="{{!mapView.daily}}" catchtap="btnDaily">
+        <view>
+          <view class="daily-title">🌊 今日挑战 · {{mapView.daily.zoneName}}</view>
+          <view class="daily-sub">过关奖励 {{mapView.daily.prizeText}} 珍珠</view>
+        </view>
+        <view class="daily-state">{{mapView.daily.done ? '已完成 ✓' : '去挑战 ›'}}</view>
+      </view>
+    </scroll-view>
+    <view class="map-cta {{mapView.detail.shut ? 'shut' : ''}}" catchtap="btnMapPlay">{{mapView.detail.playBtnLabel}}</view>
+  </view>
+
+  <!-- 任务与强化 -->
+  <view class="ov panel-page" hidden="{{screen !== 'quest'}}" catchtouchmove="noop">
+    <view class="panel-head">
+      <view class="back-btn" catchtap="btnBack">‹ 返回</view>
+      <view class="panel-title">任务与强化</view>
+      <view class="pill pearl-pill">🫧 {{saveView.pearlsText}}</view>
+    </view>
+    <view class="tabs-row">
+      <view class="tab-btn {{item.on ? 'on' : ''}}" wx:for="{{questView.tabs}}" wx:key="key" data-tab="{{item.key}}" catchtap="onQuestTab">{{item.label}}</view>
+    </view>
+    <scroll-view scroll-y class="panel-scroll" catchtouchmove="noop">
+      <view hidden="{{questView.tab !== 'missions'}}">
+        <view class="quest-card" wx:for="{{questView.missions}}" wx:key="text">
+          <view class="q-top">
+            <text class="q-name">{{item.text}}</text>
+            <text class="q-prize">+{{item.prizeText}} 🫧</text>
+          </view>
+          <view class="q-bar"><view class="q-fill" style="width: {{item.pct}}%;"></view></view>
+          <view class="q-prog">{{item.haveText}} / {{item.nText}}</view>
+        </view>
+      </view>
+      <view hidden="{{questView.tab !== 'up'}}">
+        <view class="quest-card up-card" wx:for="{{questView.ups}}" wx:key="key">
+          <view class="q-top">
+            <text class="q-name">{{item.name}} <text class="up-lv">Lv.{{item.lv}}/{{item.max}}</text></text>
+            <view class="up-btn {{item.canUp ? 'can' : ''}}" data-key="{{item.key}}" catchtap="onUpgrade">{{item.full ? '满级' : item.priceText}}</view>
+          </view>
+          <view class="up-desc">{{item.desc}} · 当前 {{item.nowText}}<text hidden="{{item.full}}"> → {{item.nextText}}</text></view>
+          <view class="up-pips">
+            <view class="up-pip {{p ? 'on' : ''}}" wx:for="{{item.pips}}" wx:for-item="p" wx:key="index"></view>
+          </view>
+        </view>
+      </view>
+      <view hidden="{{questView.tab !== 'ach'}}">
+        <view class="quest-card ach-card {{item.got ? 'got' : ''}}" wx:for="{{questView.ach}}" wx:key="id">
+          <view class="q-top">
+            <text class="q-name">{{item.got ? '🏅 ' : '○ '}}{{item.name}}</text>
+            <text class="q-prize">{{item.got ? '已达成' : '+' + item.prizeText}}</text>
+          </view>
+          <view class="up-desc">{{item.text}}</view>
+          <view class="q-bar"><view class="q-fill" style="width: {{item.pct}}%;"></view></view>
+          <view class="q-prog">{{item.haveText}} / {{item.nText}}</view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+</view>

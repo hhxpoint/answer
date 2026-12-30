@@ -56,6 +56,36 @@
 
 ## 二、小程序版本历史
 
+### 1.64.7 · 2026-12-30 · 新增「蟹蟹你」竖版分包（借壳逃生海岸番外 · 简体 WebGL2 原生跑酷）
+
+- **类型**：新功能（游戏分包 + 首页入口）
+- **需求**：首页在「一路向晚」（`dusk-entry`）正下方新增「蟹蟹你」入口卡片，点进后竖屏游玩《蟹蟹你》海岸番外（第 11 章五站：破浪上岸 / 镜沙之镜 / 椰影摇曳 / 夕港金光 / 蓝泪荧光）；游戏文案全部简体中文。
+- **方案**：不用 `web-view`（个人主体限制 + 线上域名无备案），走与 `packageDusk` 一致的原生 `<canvas type="webgl">`（WebGL2）分包 + WXML 原生遮罩层。游戏运行时与 UI 桥由 `xiexieni` 仓库的 `tools/build-miniprogram.mjs`（`mp/dom-shim.js` + `mp/mp-ui.js` + `mp/entry.js`）打包产出，本仓库只接收构建产物与页面壳。
+
+#### 客户端
+
+| 文件 | 改动 |
+|---|---|
+| `app.json` | `subPackages` 新增 `{ root: "packageCrab", pages: ["pages/play/play"] }`；不加入 `preloadRule`（主包预下载体积不受影响）；非独立分包 |
+| `pages/index/index.wxml` `.js` `.wxss` | `.dusk-entry` 与 `<swiper>` 之间插入 `.crab-entry` 卡片（🦀 图标 + 青蓝到暖珊瑚浅渐变，文案「借壳逃生番外 · 冲上海滩 · 五站海岸跑酷」），`goCrab()` `wx.navigateTo` 到 `/packageCrab/pages/play/play`（失败 toast 提示） |
+| `packageCrab/pages/play/play.{js,json,wxml,wxss}` | 全屏 `canvas#xxCanvas type="webgl"`；启动 `canvas.getContext('webgl2')`（不支持时给出明确提示页与重试按钮）；`dpr<=2` 缩放；`MpUI` 补丁通过 `__xxUiSink` 转 `setData`；遮罩层（加载 / 首页 / HUD / 暂停 / 过关 / 失败 / 壳铺 / 地图 / 任务）一律用 `hidden` 切换且 WXSS 强制 `[hidden]{display:none!important}`，不销毁 canvas；双通道 RAF 看门狗（canvas RAF 2.5s 不动时切 timer 驱动）；`onHide`/`onShow` 调 `bridge.setHidden` 并重置帧时钟；`onUnload` 清定时器、取消 RAF、调 `bridge.dispose()` 且拦截卸载后的 `setData`；支持 `?stage=11-1..11-5` 参数与分享卡片带关号 |
+| `packageCrab/engine/bundle.js` `packageCrab/fonts/*` | 由 `xiexieni` `tools/build-miniprogram.mjs` 生成：`bundle.js` 约 1.17 MB（含 three.js MIT 许可头 `legalComments:'inline'`），简体子集字体 `game-900.woff2`（93.6 KB）与 `OFL.txt` 随包分发；整个分包约 1.28 MB，远低于 2 MB 上限 |
+| `tests/profile-guard.test.js` | 豁免列表加 `packageCrab/pages/play/play`（与 `packageDusk` 一致，纯游戏页不强拦资料门禁） |
+| `tests/crab-play.test.js` | 新增 9 项：首页入口位置与 `goCrab` 路由、`app.json` 分包注册、WXML 遮罩 `hidden` 与全部事件绑定方法存在性、参数过滤、按钮回调、手势转发、`onReady`→RAF→`onHide/onShow`→`onUnload` 完整生命周期与卸载后 `setData` 拦截，以及 `MpUI` 视图桥字段/限频/商店/地图/结算契约（兄弟仓存在时执行） |
+| `docs/crab-port-notes.md` | 新增移植与构建说明（WebGL2 原因、`MpUI` 契约、`dom-shim` 要点、`hidden` 规则、字体与音频、重打包命令） |
+
+#### 验收
+
+- 单元测试：`node tests/crab-play.test.js` 9/9 通过；`profile-guard.test.js` `GUARD_OK`；`dusk-canvas-query`、`dusk-profile-gate`（76 项）、`dusk-rank-ui`（48 项）全过。
+- 真包 E2E（Chrome 直接加载 `packageCrab/engine/bundle.js` + 桥接层，`xiexieni` 的 `work/test-crab-mp.mjs`）：首页 → 地图默认第 11 章 5 个海岸关 → 11-4 开跑与滑动 → 暂停/恢复 → 回首页 → 壳铺切签 → 任务切签 → 11-5 直达 → 过关结算「蟹蟹你！」，全程 0 `pageerror`，推送文案 0 繁体字。
+- 简体重量检查：打包产物与字体随分包上传；开发者工具登录恢复后上传开发版 `1.64.7`（体验版仍需在 mp.weixin.qq.com → 版本管理手动设置）。
+
+#### 回滚
+
+在 `app.json` 移除 `packageCrab` 分包项、删除 `pages/index/index.wxml` 中 `.crab-entry` 块并回退到 `1.64.6` 上传即可；`packageCrab` 独立目录，不触碰 `packageDusk` 与主包逻辑。
+
+---
+
 ### 1.64.6 · 2026-12-20 · 一路向晚：修复「留名浮层点头像/昵称没反应」
 
 - **类型**：Bug 修复（真机反馈：浮层弹出后，点头像和昵称输入框都没有微信推荐弹层，与个人中心行为不一致）
