@@ -7,7 +7,9 @@ Page({
   data: {
     profile: null,
     isRegistered: false,
-    editing: true,
+    editing: false,
+    pfOpen: false,
+    defaultAvatar: '/assets/default-avatar.png',
     learningSummary: {
       wrongCount: 0,
       favoriteCount: 0,
@@ -27,6 +29,16 @@ Page({
       avatarUrl: '',
       nickName: ''
     }
+  },
+
+  onLoad() {
+    this._gpOff = globalProfile.subscribe(function () {
+      this.loadProfile();
+    }.bind(this));
+  },
+
+  onUnload() {
+    if (typeof this._gpOff === 'function') { try { this._gpOff(); } catch (e) {} this._gpOff = null; }
   },
 
   onShow() {
@@ -175,8 +187,7 @@ Page({
     });
   },
 
-  // 个人中心 ↔ 小火苗：同一份全局资料
-  // 1) 服务端已有资料 -> 回填本地；2) 本地已注册 -> 补同步服务端
+  // 全局个人资料：1) 服务端已有资料 -> 回填本地；2) 本地已注册 -> 补同步服务端（游戏页填写也走这里）
   syncGlobalProfile() {
     const that = this;
     // 用户正在编辑已注册资料时，不要用远端覆盖输入框
@@ -197,91 +208,17 @@ Page({
       });
   },
 
-  onChooseAvatar(e) {
-    const avatarUrl = e.detail.avatarUrl;
-    if (!avatarUrl) {
-      return;
-    }
-    this.setData({
-      'form.avatarUrl': avatarUrl
-    });
+  openProfileSheet() {
+    this.setData({ pfOpen: true });
   },
 
-  onNickNameInput(e) {
-    this.setData({
-      'form.nickName': e.detail.value.trim()
-    });
+  onProfileClose() {
+    this.setData({ pfOpen: false });
+    this.loadProfile();
   },
 
-  submitProfile() {
-    const form = this.data.form;
-    if (!form.nickName) {
-      wx.showToast({
-        title: '请填写昵称',
-        icon: 'none'
-      });
-      return;
-    }
-
-    if (!form.avatarUrl) {
-      wx.showToast({
-        title: '请上传头像',
-        icon: 'none'
-      });
-      return;
-    }
-
-    const oldProfile = wx.getStorageSync(USER_STORAGE_KEY) || {};
-    globalProfile.markLoggedIn();
-    const firstRegisterAt = Number(wx.getStorageSync(USER_FIRST_REGISTER_AT_KEY)) || Number(oldProfile.createdAt) || Date.now();
-    wx.setStorageSync(USER_FIRST_REGISTER_AT_KEY, firstRegisterAt);
-
-    const profile = {
-      ...oldProfile,
-      userId: oldProfile.userId || `wx_${Date.now()}`,
-      nickName: form.nickName,
-      avatarUrl: form.avatarUrl,
-      createdAt: firstRegisterAt,
-      updatedAt: Date.now()
-    };
-
-    wx.setStorageSync(USER_STORAGE_KEY, profile);
-
-    this.setData({
-      profile: {
-        ...profile,
-        createdAtText: this.formatDateTime(profile.createdAt)
-      },
-      isRegistered: true,
-      editing: false
-    });
-
-    wx.showToast({
-      title: oldProfile.nickName ? '资料已更新' : '注册成功',
-      icon: 'success'
-    });
-
-    // 关键：注册/修改后立刻同步到小火苗全局账号；失败则下次 onShow 重试
-    globalProfile.markDirty();
-    const that = this;
-    globalProfile.pushLocalProfile(profile)
-      .then(function (latest) {
-        if (latest && latest.avatarUrl) {
-          that.loadProfile();
-        }
-      })
-      .catch(function (err) {
-        wx.showToast({ title: (err && err.msg) || '已保存到本地，联网后同步', icon: 'none' });
-      });
-  },
-
-  startEdit() {
-    this.setData({
-      editing: true
-    });
-  },
-
-  cancelEdit() {
+  onProfileSaved() {
+    this.setData({ pfOpen: false });
     this.loadProfile();
   },
 

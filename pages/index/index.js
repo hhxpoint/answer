@@ -1,15 +1,59 @@
-const app = getApp();
-
+const flags = require('../../utils/feature-flags.js');
+const gp = require('../../utils/global-profile.js');
 
 Page({
-  onShow() {
-    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  data: {
+    coupleEnabled: !!flags.COUPLE_SOCIAL_ENABLED,
+    homeAvatar: '',
+    homeNick: '',
+    pfOpen: false,
   },
 
-  // 我们的小火苗（关系空间大厅）
+  onLoad() {
+    this._refreshHomePf();
+    this._gpOff = gp.subscribe(() => this._refreshHomePf());
+  },
+
+  onUnload() {
+    if (typeof this._gpOff === 'function') { try { this._gpOff(); } catch (e) {} this._gpOff = null; }
+  },
+
+  onShow() {
+    this._refreshHomePf();
+    if (this.data.coupleEnabled && typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
+  _refreshHomePf() {
+    const p = gp.getLocalProfile() || {};
+    if ((p.avatarUrl || '') !== this.data.homeAvatar || (p.nickName || '') !== this.data.homeNick) {
+      this.setData({ homeAvatar: p.avatarUrl || '', homeNick: p.nickName || '' });
+    }
+  },
+
+  openHomeProfile() {
+    this.setData({ pfOpen: true });
+  },
+
+  onHomePfClose() {
+    this.setData({ pfOpen: false });
+  },
+
+  onHomePfSaved() {
+    this.setData({ pfOpen: false });
+    this._refreshHomePf();
+  },
+
+  // 我们的小火苗（关系空间大厅）：社交类目录前在提审包下线，开关恢复后可重新进入
   goCouple() {
+    if (!this.data.coupleEnabled) {
+      wx.showToast({ title: '双人空间暂未开放', icon: 'none' });
+      return;
+    }
     wx.navigateTo({
-      url: '/packageCouple/pages/spaces/spaces'
+      url: '/packageCouple/pages/spaces/spaces',
+      fail: function () {
+        wx.showToast({ title: '页面暂未开放', icon: 'none' });
+      }
     })
   },
 

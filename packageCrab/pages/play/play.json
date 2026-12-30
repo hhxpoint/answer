@@ -3,5 +3,8 @@
   "navigationBarBackgroundColor": "#05343f",
   "navigationBarTextStyle": "white",
   "backgroundColor": "#05343f",
-  "disableScroll": true
+  "disableScroll": true,
+  "usingComponents": {
+    "profile-sheet": "/components/profile-sheet/profile-sheet"
+  }
 }

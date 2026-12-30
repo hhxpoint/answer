@@ -32,7 +32,7 @@
   </view>
 
   <!-- 常驻「诊断」小胶囊：任何时候都能点开看真实运行状态 -->
-  <view class="dusk-diag-btn {{barShow && !rankOpen ? 'is-lifted' : ''}}" bindtap="toggleDiag">{{showDiag ? '收起' : '诊断'}}</view>
+  <view class="dusk-diag-btn" bindtap="toggleDiag">{{showDiag ? '收起' : '诊断'}}</view>
 
   <view class="dusk-diag" wx:if="{{showDiag}}">
     <view class="dusk-diag-head">运行诊断（点右上角收起）</view>
@@ -41,32 +41,81 @@
     </scroll-view>
   </view>
 
-  <!-- ===== 结算条：跑完才出现，贴底放，避开「轻触再走一程」与分享按钮 ===== -->
-  <view class="dusk-rb" hidden="{{!barShow || rankOpen}}" bindtap="openRank">
-    <view class="dusk-rb-left">
-      <text class="dusk-rb-dist">{{barDist}}</text>
-      <text class="dusk-rb-unit">米</text>
-      <text class="dusk-rb-tag is-new" wx:if="{{barNewBest}}">新纪录</text>
-      <text class="dusk-rb-tag is-up" wx:elif="{{barDelta > 0}}">↑{{barDelta}}</text>
-    </view>
-    <view class="dusk-rb-right">
-      <text class="dusk-rb-rank" wx:if="{{barRank}}">第 {{barRank}} 名</text>
-      <text class="dusk-rb-rank is-muted" wx:elif="{{barPending}}">统计中…</text>
-      <text class="dusk-rb-rank is-muted" wx:else>看榜</text>
-      <text class="dusk-rb-arrow">›</text>
+  <!-- ===== 结算：一张写给暮色的明信片 =====
+       跑完稍等片刻才浮上来，把画布上的结算字整个盖住，避免两套数字同时出现。
+       分享走原生 <button open-type="share">（小程序的画布不能直接拉起转发），
+       onShareAppMessage 会带上这一程的里程与灯数，朋友点开就是一张「朋友的明信片」。 -->
+  <view class="dusk-settle" hidden="{{!barShow || rankOpen}}" catchtouchmove="noop">
+    <view class="dusk-settle-mask"></view>
+    <view class="dusk-settle-body">
+      <view class="dusk-settle-card">
+        <view class="dusk-settle-eyebrow">一 路 向 晚</view>
+        <view class="dusk-settle-place">{{settleZone}} · {{settleHour}}</view>
+        <view class="dusk-settle-mood">{{settleMood}}</view>
+        <view class="dusk-settle-poem">{{settleLine}}</view>
+
+        <view class="dusk-settle-stats">
+          <view class="dusk-settle-stat">
+            <view class="dusk-settle-numrow">
+              <text class="dusk-settle-num">{{barDist}}</text>
+              <text class="dusk-settle-unit">米</text>
+            </view>
+            <text class="dusk-settle-label">走 过</text>
+          </view>
+          <view class="dusk-settle-sep"></view>
+          <view class="dusk-settle-stat">
+            <view class="dusk-settle-numrow">
+              <text class="dusk-settle-num">{{settleLight}}</text>
+            </view>
+            <text class="dusk-settle-label">拾 光</text>
+          </view>
+          <view class="dusk-settle-sep"></view>
+          <view class="dusk-settle-stat">
+            <view class="dusk-settle-numrow">
+              <text class="dusk-settle-num">{{settleLit}}</text>
+              <text class="dusk-settle-unit">盏</text>
+            </view>
+            <text class="dusk-settle-label">点 灯</text>
+          </view>
+        </view>
+
+        <view class="dusk-settle-badge" wx:if="{{settleNewBest}}">这一程，是新的最好</view>
+        <view class="dusk-settle-rank" wx:if="{{barRank || barPending}}">
+          <text wx:if="{{barRank}}">今夜第 {{barRank}} 名 · 共 {{barTotal}} 位旅人</text>
+          <text wx:else>正在数灯…</text>
+        </view>
+
+        <button class="dusk-settle-post" open-type="share" hover-class="is-pressed">
+          <view class="dusk-settle-post-stamp">寄</view>
+          <view class="dusk-settle-post-txt">
+            <view class="dusk-settle-post-title">寄一张明信片</view>
+            <view class="dusk-settle-post-sub">{{settleShareSub}}</view>
+          </view>
+          <text class="dusk-settle-post-arrow">→</text>
+        </button>
+
+        <view class="dusk-settle-actions">
+          <view class="dusk-settle-ghost" bindtap="openRank">看里程榜</view>
+          <view class="dusk-settle-again" bindtap="again">再走一程</view>
+        </view>
+      </view>
     </view>
   </view>
 
-  <!-- ===== 半屏榜单 ===== -->
+  <!-- ===== 半屏榜单：固定窗口，右侧滑条，可翻很多人 =====
+       窗口高度恒为 7 行（728rpx），列表再长也不改版式；右侧滑条由 scroll 事件驱动，可拖动。 -->
   <view class="dusk-rank-mask" hidden="{{!rankOpen}}" bindtap="closeRank" catchtouchmove="noop"></view>
   <view class="dusk-rank-sheet" hidden="{{!rankOpen}}">
     <view class="dusk-rank-grip"></view>
     <view class="dusk-rank-head">
       <view class="dusk-rank-head-left">
         <text class="dusk-rank-title">里程榜</text>
-        <text class="dusk-rank-sub" wx:if="{{rankTotal}}">{{rankTotal}} 位旅人</text>
+        <text class="dusk-rank-sub" wx:if="{{rankTotal}}">共 {{rankTotal}} 位旅人</text>
       </view>
-      <text class="dusk-rank-close" bindtap="closeRank">收起</text>
+      <view class="dusk-rank-head-right">
+        <text class="dusk-rank-edit" catchtap="openProfileSheet">名片</text>
+        <text class="dusk-rank-close" catchtap="closeRank">收起</text>
+      </view>
     </view>
 
     <view class="dusk-rank-me" wx:if="{{rankMe}}">
@@ -77,59 +126,53 @@
       </view>
     </view>
 
-    <scroll-view class="dusk-rank-list" scroll-y="true">
-      <view class="dusk-rank-hint" wx:if="{{rankLoading}}">正在点灯，稍等…</view>
-      <view class="dusk-rank-hint is-err" wx:elif="{{rankErr}}">{{rankErr}}</view>
-      <view class="dusk-rank-hint" wx:elif="{{!rankList.length}}">还没有人在这里留下足迹</view>
-      <view wx:for="{{rankList}}" wx:key="id" class="dusk-rank-item {{item.top ? 'is-top' : ''}} {{item.mine ? 'is-me' : ''}}">
-        <text class="dusk-rank-no">{{item.rank}}</text>
-        <image class="dusk-rank-avatar" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill"></image>
-        <view class="dusk-rank-avatar is-ph" wx:else>{{item.initial}}</view>
-        <text class="dusk-rank-name">{{item.nickname}}</text>
-        <text class="dusk-rank-dist">{{item.dist}} 米</text>
-      </view>
-    </scroll-view>
-  </view>
-
-  <!-- ===== 第一次进入：画面已画好、还没开始走之前，留一个微信头像和昵称 =====
-       这层是完整覆盖层：盖住画布的同时也挡住了「轻触出发」，所以游戏不会被误开。
-       资料写入全局资料（userProfile + 服务端），个人中心 / 小火苗 / 里程榜读同一份。
-       依旧用 hidden 切换，避免在 canvas 页面上增删节点。 -->
-  <view class="dusk-pf" hidden="{{!pfOpen}}" catchtouchstart="noop" catchtouchmove="noop" catchtouchend="noop" catchtouchcancel="noop">
-    <view class="dusk-pf-mask"></view>
-    <view class="dusk-pf-card">
-      <view class="dusk-pf-eyebrow">一 路 向 晚</view>
-      <view class="dusk-pf-title">留个名字，再出发</view>
-      <view class="dusk-pf-sub">头像与昵称只用来在里程榜上认出你，随时可以改</view>
-
-      <button class="dusk-pf-avatar" open-type="chooseAvatar" bindchooseavatar="onPfAvatar">
-        <image class="dusk-pf-avatar-img" src="{{pfAvatar}}" mode="aspectFill" hidden="{{!pfAvatar}}"></image>
-        <view class="dusk-pf-avatar-ph" hidden="{{pfAvatar}}">
-          <text class="dusk-pf-avatar-plus">＋</text>
-          <text class="dusk-pf-avatar-tip">微信头像</text>
+    <view class="dusk-rank-window">
+      <scroll-view
+        class="dusk-rank-list"
+        scroll-y="true"
+        show-scrollbar="{{false}}"
+        scroll-top="{{rankScrollTop}}"
+        bindscroll="onRankScroll"
+      >
+        <view class="dusk-rank-hint" wx:if="{{rankLoading}}">正在点灯，稍等…</view>
+        <view class="dusk-rank-hint is-err" wx:elif="{{rankErr}}">{{rankErr}}</view>
+        <view class="dusk-rank-hint" wx:elif="{{!rankList.length}}">还没有人在这里留下足迹</view>
+        <view wx:for="{{rankList}}" wx:key="id" class="dusk-rank-item {{item.top ? 'is-top' : ''}} {{item.mine ? 'is-me' : ''}}">
+          <text class="dusk-rank-no">{{item.rank}}</text>
+          <image class="dusk-rank-avatar" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill"></image>
+          <view class="dusk-rank-avatar is-ph" wx:else>{{item.initial}}</view>
+          <text class="dusk-rank-name">{{item.nickname}}</text>
+          <text class="dusk-rank-dist">{{item.dist}} 米</text>
         </view>
-      </button>
+      </scroll-view>
 
-      <view class="dusk-pf-field">
-        <input
-          class="dusk-pf-input"
-          type="nickname"
-          value="{{pfNick}}"
-          maxlength="24"
-          placeholder="点击使用微信昵称"
-          placeholder-class="dusk-pf-ph"
-          confirm-type="done"
-          bindinput="onPfNick"
-          bindblur="onPfNick"
-          bindconfirm="saveProfile"
-        />
-        <view class="dusk-pf-tip" hidden="{{!pfTip}}">{{pfTip}}</view>
+      <view class="dusk-rank-bar" hidden="{{!rankBarShow}}" catchtouchstart="onRankBarTouch" catchtouchmove="onRankBarTouch">
+        <view class="dusk-rank-thumb {{rankBarIdle ? 'is-idle' : ''}}" style="top:{{rankThumbTop}}rpx; height:{{rankThumbH}}rpx;"></view>
       </view>
-
-      <button class="dusk-pf-go {{pfSaving ? 'is-busy' : ''}}" bindtap="saveProfile">{{pfSaving ? '正在点灯…' : '这样就很好'}}</button>
-      <view class="dusk-pf-later" bindtap="skipProfile">稍后再说</view>
     </view>
+
+    <view class="dusk-rank-foot" wx:if="{{rankBarShow}}">上下滑动 · 看看走得更远的人</view>
   </view>
+
+  <!-- 资料名片小胶囊（标题/结算态可见）与统一可跳过资料弹层 -->
+  <view class="dusk-pf-chip" hidden="{{!pfChipShow}}" bindtap="openProfileSheet">
+    <image wx:if="{{pfAvatar}}" class="dusk-pf-chip-img" src="{{pfAvatar}}" mode="aspectFill"></image>
+    <text class="dusk-pf-chip-txt">{{pfNick || '设置头像昵称'}}</text>
+  </view>
+
+  <profile-sheet
+    id="pfSheet"
+    open="{{pfOpen}}"
+    theme="warm"
+    eyebrow="一 路 向 晚"
+    title="留个名字，再出发"
+    subtitle="填一次就行：一路向晚、蟹蟹你、个人中心和里程榜自动同步"
+    save-text="保存并出发"
+    skip-text="先逛逛，稍后再填"
+    bind:openchange="onPfSheetOpenChange"
+    bind:close="onPfSheetClose"
+    bind:saved="onPfSheetSaved"
+  />
 
   <!-- 启动失败兜底 -->
   <view class="dusk-error" wx:if="{{failed}}">

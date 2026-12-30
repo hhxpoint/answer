@@ -5,34 +5,22 @@
   <view class="head">
     <view class="eyebrow">W E L C O M E</view>
     <view class="title">先认识一下</view>
-    <view class="sub">设置头像和昵称，之后就不用再填了</view>
+    <view class="sub">头像和昵称只需设置一次，个人中心、一路向晚、蟹蟹你和里程榜都会同步</view>
   </view>
 
-  <view class="card">
-    <view class="avatar-row">
-      <button class="avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
-        <image wx:if="{{avatarUrl}}" class="avatar-img" src="{{avatarUrl}}" mode="aspectFill"></image>
-        <view wx:else class="avatar-empty">
-          <text class="plus">＋</text>
-          <text class="hint">选择头像</text>
-        </view>
-      </button>
-    </view>
-
-    <view class="field">
-      <view class="label">昵称</view>
-      <input class="input" type="nickname" value="{{nickName}}" placeholder="点击使用微信昵称"
-             maxlength="24" bindinput="onNick" bindblur="onNick"></input>
-    </view>
-
-    <view class="tip" wx:if="{{tip}}">{{tip}}</view>
-
-    <view class="save-btn {{saving ? 'disabled' : ''}}" bindtap="save">
-      {{saving ? '保存中…' : '保存并继续'}}
-    </view>
+  <view class="card" style="text-align:center; color:#6b7280; font-size:26rpx; line-height:1.8;">
+    点头像选微信头像，点输入框可直接选微信昵称；也可以先跳过，随时在个人中心修改。
   </view>
 
-  <view class="foot">
-    头像与昵称仅用于页面展示；你的内容只在两人空间内可见。
-  </view>
+  <profile-sheet
+    open="{{pfOpen}}"
+    theme="light"
+    eyebrow="W E L C O M E"
+    title="留下你的名片"
+    subtitle="头像和昵称只用于页面与里程榜展示，随时可以修改"
+    save-text="保存并继续"
+    skip-text="先跳过，直接逛逛"
+    bind:close="onSheetClose"
+    bind:saved="onSheetSaved"
+  />
 </view>

@@ -1,27 +1,20 @@
-/**
- * 全局资料门禁
- *
- * 规则：除了「完善资料」页和用户中心，任何页面在 onShow 时如果还没有
- * 头像 + 昵称，就先跳到完善资料页；填完回到原来那一页（带原 query）。
- *
- * 说明：分享链接进来也走这一套，保证新用户/没填过的老用户都被规范一次。
- */
+// 全局资料守卫（软守卫，自 1.66.0 起绝不跳转拦截）
+// 保留 guard() / ready() / currentUrl() / takeFrom() 等旧接口签名以兼容存量页面调用：
+// 任何页面在 onShow 里调用 profileGuard.guard() 都直接返回 false，不 reLaunch、不锁人。
+// 需要头像昵称的玩法（里程榜等）在页面内用 <profile-sheet> 做可跳过的软提示，并走 global-profile 全局同步。
 const gp = require('./global-profile.js');
 
 const WELCOME = '/pages/welcome/welcome';
 const FROM_KEY = 'onboard:from';
-const SKIP_PREFIX = ['/pages/welcome/welcome', '/pages/user/user'];
 
 function ready() {
   try {
-    const p = gp.getLocalProfile() || {};
-    return !!(p.nickName && p.avatarUrl && String(p.avatarUrl).length > 8);
+    return gp.isComplete(gp.getLocalProfile());
   } catch (e) {
     return false;
   }
 }
 
-/** 当前页面完整地址（含 query），用于填完资料后原路返回 */
 function currentUrl() {
   try {
     const pages = getCurrentPages();
@@ -38,45 +31,16 @@ function currentUrl() {
   }
 }
 
-function shouldSkip(url) {
-  for (let i = 0; i < SKIP_PREFIX.length; i++) {
-    if (url.indexOf(SKIP_PREFIX[i]) === 0) return true;
-  }
+function guard() {
   return false;
 }
 
-/**
- * 页面 onShow 里调用。
- * @returns {boolean} true 表示已经触发跳转，调用方应直接 return
- */
-function guard() {
-  const cur = currentUrl();
-  if (!cur || shouldSkip(cur)) return false;
-  if (ready()) return false;
-
-  try {
-    wx.setStorageSync(FROM_KEY, cur);
-  } catch (e) {
-    // 忽略
-  }
-  wx.reLaunch({ url: WELCOME + '?from=' + encodeURIComponent(cur) });
-  return true;
-}
-
 function takeFrom() {
-  try {
-    return wx.getStorageSync(FROM_KEY) || '';
-  } catch (e) {
-    return '';
-  }
+  try { return wx.getStorageSync(FROM_KEY) || ''; } catch (e) { return ''; }
 }
 
 function clearFrom() {
-  try {
-    wx.removeStorageSync(FROM_KEY);
-  } catch (e) {
-    // ignore
-  }
+  try { wx.removeStorageSync(FROM_KEY); } catch (e) {}
 }
 
 module.exports = {

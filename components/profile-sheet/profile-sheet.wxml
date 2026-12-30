@@ -1,0 +1,39 @@
+<view class="ps-root ps-{{theme}}" hidden="{{!shown}}" catchtouchmove="noop" data-pf-open="{{shown}}">
+  <view class="ps-mask" catchtap="onClose"></view>
+  <view class="ps-card" style="{{padBottom ? 'margin-bottom:' + padBottom + 'px' : ''}}" catchtap="noop">
+    <view class="ps-x" catchtap="onClose" aria-label="关闭">×</view>
+    <view class="ps-eyebrow" wx:if="{{eyebrow}}">{{eyebrow}}</view>
+    <view class="ps-title">{{title}}</view>
+    <view class="ps-sub">{{subtitle}}</view>
+
+    <button class="ps-avatar" open-type="chooseAvatar" bindchooseavatar="onAvatar" bindtap="onAvatarTap">
+      <image wx:if="{{avatarUrl}}" class="ps-avatar-img" src="{{avatarUrl}}" mode="aspectFill"></image>
+      <view wx:else class="ps-avatar-ph">
+        <text class="ps-plus">＋</text>
+        <text class="ps-avatar-tip">微信头像</text>
+      </view>
+    </button>
+
+    <view class="ps-field">
+      <input
+        class="ps-input"
+        type="nickname"
+        value="{{nickName}}"
+        maxlength="24"
+        placeholder="点击使用微信昵称"
+        placeholder-class="ps-ph"
+        confirm-type="done"
+        adjust-position="{{false}}"
+        bindkeyboardheightchange="onKeyboard"
+        bindinput="onNick"
+        bindblur="onNick"
+        bindconfirm="onSave"
+        bindnicknamereview="onReview"
+      />
+      <view class="ps-tip" hidden="{{!tip}}">{{tip}}</view>
+    </view>
+
+    <button class="ps-save {{saving ? 'is-busy' : ''}}" bindtap="onSave">{{saving ? '保存中…' : saveText}}</button>
+    <view class="ps-skip" bindtap="onSkip">{{skipText}}</view>
+  </view>
+</view>

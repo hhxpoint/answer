@@ -15,7 +15,7 @@ README.md（根目录）
   └─ docs/README.md（本页）
        ├─ docs/architecture.md            ← 先看整体架构与子包地图
        ├─ docs/modules/overview.md        ← 每个子包负责什么
-       ├─ docs/modules/couple/README.md   ← 小火苗模块详解（核心）
+       ├─ docs/modules/couple/README.md   ← 小火苗模块详解（v1.66.0 起仅提审包下线，见 ops/couple-offline-2026-12-30.md）
        │    ├─ docs/modules/couple/server.md
        │    ├─ docs/modules/couple/multi-space.md  ← 多关系空间改造
        │    └─ docs/modules/couple/release.md

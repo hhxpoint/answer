@@ -2169,3 +2169,18 @@ page {
   flex: 1;
   min-width: 0;
 }
+
+.pf-pill { display: flex; align-items: center; gap: 8rpx; max-width: 220rpx; }
+.pf-pill-ava { width: 36rpx; height: 36rpx; border-radius: 50%; flex-shrink: 0; }
+.pf-pill-txt { font-size: 22rpx; max-width: 150rpx; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rm-left { display: flex; flex-direction: column; gap: 4rpx; min-width: 0; flex: 1; }
+.rm-edit {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  font-weight: 800;
+  color: #08343f;
+  background: linear-gradient(135deg, #8fe8dc, #ffd27a);
+}

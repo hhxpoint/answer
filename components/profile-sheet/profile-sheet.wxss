@@ -1,0 +1,180 @@
+.ps-root {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 48rpx;
+  box-sizing: border-box;
+}
+
+.ps-root[hidden] {
+  display: none !important;
+}
+
+.ps-mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(10, 10, 16, 0.66);
+}
+
+.ps-card {
+  position: relative;
+  width: 100%;
+  max-width: 600rpx;
+  padding: 48rpx 42rpx 36rpx;
+  border-radius: 34rpx;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: ps-in 0.28s ease-out both;
+}
+
+@keyframes ps-in {
+  from { opacity: 0; transform: translateY(26rpx); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ps-x {
+  position: absolute;
+  right: 22rpx;
+  top: 16rpx;
+  width: 64rpx;
+  height: 64rpx;
+  line-height: 60rpx;
+  text-align: center;
+  font-size: 42rpx;
+  opacity: 0.62;
+}
+
+.ps-eyebrow {
+  font-size: 20rpx;
+  letter-spacing: 14rpx;
+  text-indent: 14rpx;
+  opacity: 0.6;
+}
+
+.ps-title {
+  margin-top: 18rpx;
+  font-size: 42rpx;
+  font-weight: 600;
+  letter-spacing: 3rpx;
+}
+
+.ps-sub {
+  margin-top: 14rpx;
+  font-size: 22rpx;
+  line-height: 1.65;
+  text-align: center;
+  opacity: 0.66;
+}
+
+.ps-avatar {
+  margin-top: 38rpx;
+  width: 160rpx;
+  height: 160rpx;
+  padding: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.ps-avatar::after { border: none; }
+.ps-avatar-img { width: 100%; height: 100%; border-radius: 50%; }
+.ps-avatar-ph { display: flex; flex-direction: column; align-items: center; }
+.ps-plus { font-size: 42rpx; line-height: 1.1; }
+.ps-avatar-tip { margin-top: 8rpx; font-size: 20rpx; }
+
+.ps-field { margin-top: 34rpx; width: 100%; }
+.ps-input {
+  width: 100%;
+  height: 90rpx;
+  line-height: 90rpx;
+  padding: 0 26rpx;
+  box-sizing: border-box;
+  border-radius: 18rpx;
+  font-size: 30rpx;
+  text-align: center;
+}
+.ps-tip { margin-top: 14rpx; font-size: 22rpx; text-align: center; color: #ff9d85; }
+
+.ps-save {
+  margin-top: 32rpx;
+  width: 100%;
+  height: 90rpx;
+  line-height: 90rpx;
+  padding: 0;
+  border-radius: 999rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  letter-spacing: 2rpx;
+}
+.ps-save::after { border: none; }
+.ps-save.is-busy { opacity: 0.7; }
+
+.ps-skip {
+  margin-top: 22rpx;
+  padding: 12rpx 24rpx;
+  font-size: 25rpx;
+  line-height: 1.4;
+  opacity: 0.78;
+}
+
+/* warm：一路向晚 */
+.ps-warm .ps-card {
+  background: linear-gradient(180deg, #3c3144 0%, #2b2333 62%, #241d2d 100%);
+  border: 1rpx solid rgba(255, 214, 160, 0.18);
+  box-shadow: 0 36rpx 90rpx rgba(0, 0, 0, 0.55);
+  color: #f9eeda;
+}
+.ps-warm .ps-title { font-family: 'Songti SC', 'STSong', 'SimSun', serif; color: #f9eeda; }
+.ps-warm .ps-eyebrow { color: #ffd6a0; }
+.ps-warm .ps-avatar { background: rgba(255, 255, 255, 0.05); border: 2rpx dashed rgba(255, 214, 160, 0.42); }
+.ps-warm .ps-plus, .ps-warm .ps-avatar-tip { color: rgba(255, 214, 160, 0.8); }
+.ps-warm .ps-input { background: rgba(255, 255, 255, 0.07); border: 1rpx solid rgba(255, 214, 160, 0.2); color: #f9eeda; }
+.ps-warm .ps-ph { color: rgba(248, 236, 217, 0.42); font-size: 26rpx; }
+.ps-warm .ps-save { background: linear-gradient(135deg, #ffd79a, #ff9f76); color: #4a2c22; }
+.ps-warm .ps-skip { color: rgba(248, 236, 217, 0.72); }
+
+/* ocean：蟹蟹你 */
+.ps-ocean .ps-mask { background: rgba(3, 26, 36, 0.72); }
+.ps-ocean .ps-card {
+  background: linear-gradient(180deg, #0d4a5a 0%, #083746 60%, #062a36 100%);
+  border: 1rpx solid rgba(116, 224, 224, 0.24);
+  box-shadow: 0 36rpx 90rpx rgba(0, 12, 20, 0.6);
+  color: #ecfbff;
+}
+.ps-ocean .ps-title { color: #ecfbff; }
+.ps-ocean .ps-eyebrow { color: #8ee6df; }
+.ps-ocean .ps-avatar { background: rgba(255, 255, 255, 0.06); border: 2rpx dashed rgba(132, 232, 226, 0.45); }
+.ps-ocean .ps-plus, .ps-ocean .ps-avatar-tip { color: #9ef0e6; }
+.ps-ocean .ps-input { background: rgba(255, 255, 255, 0.08); border: 1rpx solid rgba(132, 232, 226, 0.22); color: #ecfbff; }
+.ps-ocean .ps-ph { color: rgba(214, 248, 255, 0.45); font-size: 26rpx; }
+.ps-ocean .ps-save { background: linear-gradient(135deg, #ffb36b, #ff7e67); color: #2d1a10; }
+.ps-ocean .ps-skip { color: rgba(214, 248, 255, 0.75); }
+
+/* light：首页 / 个人中心 / 欢迎页 */
+.ps-light .ps-mask { background: rgba(24, 26, 32, 0.42); }
+.ps-light .ps-card {
+  background: #ffffff;
+  box-shadow: 0 28rpx 80rpx rgba(20, 24, 40, 0.2);
+  color: #232833;
+}
+.ps-light .ps-eyebrow { color: #e0784a; }
+.ps-light .ps-avatar { background: #f6f7f9; border: 2rpx dashed #d7dce6; }
+.ps-light .ps-plus, .ps-light .ps-avatar-tip { color: #e0784a; }
+.ps-light .ps-input { background: #f5f6f8; border: 1rpx solid #e6e9ef; color: #232833; }
+.ps-light .ps-ph { color: #9aa2b1; font-size: 26rpx; }
+.ps-light .ps-save { background: linear-gradient(135deg, #ff9f6e, #f2704b); color: #ffffff; }
+.ps-light .ps-skip { color: #6f7787; }

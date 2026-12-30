@@ -1,0 +1,68 @@
+{
+  "feature": "我们的小火苗（packageCouple 双人私密空间）",
+  "offlineScope": "仅在微信小程序提交审核/发布包中下线入口与分包（1.66.0）；后端 couple.service 与线上数据库原样保留运行",
+  "createdAtCN": "2026-12-30 21:36:45 +0800",
+  "stamp": "20261230-213645",
+  "encryptedArchive": "couple-offline-20261230-213645.tar.gz.enc",
+  "encryption": "AES-256-CBC (OpenSSL enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -md sha256)",
+  "decryptCommand": "openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -in couple-offline-20261230-213645.tar.gz.enc -out payload.tar.gz",
+  "passphraseStorage": "不入公开 git 仓；本地保存于 D:/00-Workspace/Projects/_live/.secrets/couple-offline-20261230-213645-pass.txt",
+  "sha256": {
+    "encryptedArchive": "6ab418feac564bd4aac27fe44203c8856379c22d23d3f52c1f959e0794f76d8a",
+    "decryptedPlaintextTarGz": "d78b44d89d340ff11e81a1e245dbc2449f67f2a1bc69b9219263415ca22ebb63",
+    "appDbInsideTar": "c43ddecef902b5f61fcb7260342b6f7411f65b7c963e2fb0a18454943aadf940"
+  },
+  "sizesBytes": {
+    "encryptedArchive": 1917168,
+    "decryptedPlaintextTarGz": 1917151
+  },
+  "coupleTablesRowCounts": {
+    "users": 58,
+    "couples": 31,
+    "couple_members": 35,
+    "pets": 31,
+    "interactions": 113,
+    "checkins": 19,
+    "messages": 89,
+    "diaries": 3,
+    "anniversaries": 4,
+    "voice_messages": 8
+  },
+  "allDatabaseTablesRowCounts": {
+    "anniversaries": 4,
+    "checkins": 19,
+    "couple_members": 35,
+    "couples": 31,
+    "crab_best": 1,
+    "crab_runs": 6,
+    "diaries": 3,
+    "dusk_best": 10,
+    "dusk_runs": 51,
+    "exam_user_progress": 49,
+    "interactions": 113,
+    "messages": 89,
+    "pets": 31,
+    "schema_migrations": 9,
+    "trade_listings": 0,
+    "trade_reports": 0,
+    "trade_review_logs": 0,
+    "users": 58,
+    "voice_messages": 8
+  },
+  "coupleMediaFilesCount": 34,
+  "coupleMediaTotalBytes": 1968639,
+  "backupsCopies": {
+    "serverPlainTarGz": "/home/point/couple/backups/offline-20261230-213645/payload.tar.gz",
+    "localPlainTarGz": "D:/00-Workspace/Projects/_live/backups/couple-offline-20261230-213645/couple-offline-payload.tar.gz",
+    "publicRepoEncryptedArchive": "D:/00-Workspace/Projects/_live/answer/backups/couple-offline-20261230-213645/couple-offline-20261230-213645.tar.gz.enc"
+  },
+  "restoreDrill": {
+    "decryptFromRepoEncOk": true,
+    "decryptedSha256MatchesPlaintext": true,
+    "appDbIntegrityCheck": "ok",
+    "allTableRowCountsMatch": true,
+    "coupleTablesJsonRowsMatch": true,
+    "filesSha256VerifiedCount": 34,
+    "status": "PASS"
+  }
+}

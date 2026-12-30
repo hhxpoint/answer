@@ -16,6 +16,47 @@ const rankApi = require('../../../utils/dusk-rank.js');
 
 let bundleLoaded = false; // bundle 只需 require 一次（module 级，页面重进复用）
 
+// 结算文案要用到的地名 / 地方小句 / 时辰：与游戏里的 zones.js、hours.js 一一对应。
+// 游戏页面读不到 src 模块，这里只镜像展示用的字符串（不参与玩法，改动风险为零）。
+const ZONE_NAME = {
+  meadow: '草甸', orchard: '果园', brook: '溪谷', village: '村落',
+  woods: '林间', wheat: '麦田', lake: '湖畔', ridge: '山脊',
+};
+const ZONE_LINE = {
+  meadow: '风从草尖上走过',
+  orchard: '果子在枝头慢慢变甜',
+  brook: '溪水替你记得来时的路',
+  village: '屋顶上有猫，烟囱里有晚饭',
+  woods: '林子里的风，走得很轻',
+  wheat: '麦浪一直涌到天边',
+  lake: '湖把天空借去照了照',
+  ridge: '远山把云托在肩上',
+};
+
+function hourName(h) {
+  const x = ((Number(h) || 0) % 24 + 24) % 24;
+  return x < 4.5 ? '深夜' : x < 6 ? '黎明' : x < 9 ? '清晨' : x < 11.5 ? '上午'
+    : x < 13.5 ? '正午' : x < 17 ? '午后' : x < 18.6 ? '金色时刻' : x < 19.5 ? '日落'
+      : x < 20.5 ? '蓝调' : '夜里';
+}
+
+function hourClock(h) {
+  const x = ((Number(h) || 0) % 24 + 24) % 24;
+  const hh = Math.floor(x);
+  const mm = Math.floor(((x - hh) * 60) / 10) * 10;
+  return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+}
+
+/** 一句话收住这一程：按里程分档，越远越晚 */
+function moodLine(d) {
+  if (d < 120) return '刚点起第一盏灯';
+  if (d < 250) return '晚风刚好，路还长';
+  if (d < 450) return '走过一段安静的山路';
+  if (d < 700) return '暮色一路跟着你走';
+  if (d < 1000) return '把半座山谷，走成了灯';
+  return '夜色深处，仍有灯火';
+}
+
 /** 诊断用：把任意值压成一行短文本（res 里含 canvas 节点对象，不能直接 JSON.stringify） */
 function briefRes(res) {
   if (!Array.isArray(res)) return String(res);
@@ -46,27 +87,42 @@ Page({
     showDiag: false,
     diag: '',
 
-    // ===== 里程榜（结算条 + 半屏榜单）=====
-    barShow: false, // 结算条是否出现（跑完才有）
+    // ===== 里程榜（结算明信片 + 半屏榜单）=====
+    barShow: false, // 结算明信片是否出现（跑完才有）
     barDist: 0, // 本轮里程
     barRank: 0, // 提交后的名次（0 = 未知/未提交成功）
     barBest: 0, // 个人最好
     barDelta: 0, // 名次前进数（正数=上升）
     barNewBest: false, // 本轮是否破个人纪录
     barPending: false, // 成绩还在提交中
+    barTotal: 0, // 榜上总人数
     rankOpen: false,
     rankLoading: false,
     rankErr: '',
     rankList: [],
     rankMe: null,
     rankTotal: 0,
+    rankScrollTop: 0, // 列表滚动位置（由右侧滑条拖动时写入）
+    rankBarShow: false, // 名单超过一屏才出现滑条
+    rankBarIdle: true, // 滑条静止时淡出
+    rankThumbTop: 0,
+    rankThumbH: 0,
+
+    // ===== 结算文案 =====
+    settleZone: '',
+    settleHour: '',
+    settleMood: '',
+    settleLine: '',
+    settleShareSub: '',
+    settleLight: 0,
+    settleLit: 0,
+    settleNewBest: false,
 
     // ===== 首次进入：微信头像 / 昵称（画好画面、出发之前问一次）=====
     pfOpen: false,
     pfAvatar: '',
     pfNick: '',
-    pfSaving: false,
-    pfTip: '',
+    pfChipShow: false,
   },
 
   // ---------------------------------------------------------------- 生命周期
@@ -89,10 +145,23 @@ Page({
     this._rankBusy = false; // 防止同一局重复提交
     this._pfAsked = false; // 头像/昵称浮层每次进页面最多问一次
     this._pfTouched = false; // 用户已动过浮层（不再被后台同步悄悄收掉）
+    this._pfPaused = false; // 浮层期间渲染挂起标志（帧循环门闩）
+    this._pfResumeNeeded = false; // 挂起期间有帧在等，恢复时要重新点火
+    this._pfPausedByGate = false; // 浮层把游戏状态机压进 pause 的标志（只 resume 自己压下的）
+    this._pfPrivacyDenied = false; // 隐私弹窗被拒绝过（点保存时再拉一次）
+    this._pfAvatarFails = 0; // 头像点击没反应的次数（≥2 次给退路提示）
+    this._pfAvatarTaps = 0;
+    this._pfAvatarGotSinceTap = false;
+    this._pfAvatarTapTimer = 0;
+    this._lastRun = null; // 最近一局的结算数据（明信片分享 / 结算文案用）
+    this._settleT = 0; // 结算明信片延迟上浮的定时器
+    this._rankBarT = 0; // 滑条淡出的定时器
+    this._rankListRect = null; // 榜单窗口位置（拖动滑条时把手指映射成滚动距离）
 
     this._params = {};
     if (options && typeof options === 'object') {
-      for (const k of ['seed', 'hour', 'quality', 'autoplay', 'fastboot', 'nobake', 'debug', 'start']) {
+      // from/d/l：朋友从明信片点进来时，标题页要说出「走了多远、点亮几盏」
+      for (const k of ['seed', 'hour', 'quality', 'autoplay', 'fastboot', 'nobake', 'debug', 'start', 'from', 'd', 'l']) {
         if (options[k] !== undefined) this._params[k] = options[k];
       }
     }
@@ -114,23 +183,51 @@ Page({
   },
 
   onReady() {
+    // 右上角菜单也带上「转发给朋友 / 朋友圈」；老基础库不支持就保持默认
+    try {
+      if (wx.showShareMenu) {
+        wx.showShareMenu({ withShareTicket: false, menus: ['shareAppMessage', 'shareTimeline'] });
+      }
+    } catch (e) { /* 默认菜单仍可转发给朋友 */ }
+    const initP = gp.getLocalProfile() || {};
+    this.setData({ pfAvatar: initP.avatarUrl || '', pfNick: initP.nickName || '' });
+    this._gpOff = gp.subscribe((p) => {
+      if (this._pageUnloaded) return;
+      const cur = p || gp.getLocalProfile() || {};
+      const av = cur.avatarUrl || '', nk = cur.nickName || '';
+      if (av !== this.data.pfAvatar || nk !== this.data.pfNick) this.setData({ pfAvatar: av, pfNick: nk });
+    });
     this.boot();
   },
 
   onHide() {
+    if (this.data.pfOpen) {
+      this.setData({ pfOpen: false });
+      this._pauseGameForProfile(false);
+    }
     // 切后台：通知 platform → createApp 内部会 game.pause()（音频随之挂起）
     if (this._onVisibilityFn) this._onVisibilityFn(false);
   },
 
   onShow() {
+    this._pageUnloaded = false;
+    this._refreshPfIdentity();
     if (this._onVisibilityFn) this._onVisibilityFn(true);
   },
 
   onUnload() {
+    this._pageUnloaded = true;
+    if (typeof this._gpOff === 'function') { try { this._gpOff(); } catch (e) {} this._gpOff = null; }
     this._pageGen++;
     this._loopGen++;
     if (this._tick) clearInterval(this._tick);
     this._tick = 0;
+    if (this._settleT) { clearTimeout(this._settleT); this._settleT = 0; }
+    if (this._rankBarT) { clearTimeout(this._rankBarT); this._rankBarT = 0; }
+    if (this._pfAvatarTapTimer) { clearTimeout(this._pfAvatarTapTimer); this._pfAvatarTapTimer = 0; }
+    this._pfPaused = false; // 离页时必须解开门闩，避免复用的页实例残留挂起态
+    this._pfResumeNeeded = false;
+    this._pfPausedByGate = false;
     if (typeof this._qStop === 'function') {
       try { this._qStop(); } catch (e) { /* ignore */ }
       this._qStop = null;
@@ -174,7 +271,10 @@ Page({
     const gen = ++this._pageGen;
     this._done = false;
     this._pct = 0;
+    this._pauseGameForProfile(false);
     this._pfAsked = false;
+    this._pfAvatarFails = 0;
+    this._pfAvatarGotSinceTap = false;
     this._qLog = [];
     this.setData({
       loading: true, pct: 0, stage: '读取画布', detail: '定位 <canvas type="webgl">',
@@ -440,6 +540,14 @@ Page({
     this._rafDispatch++;
     const canvas = this._canvas;
 
+    // 留名浮层打开期间：帧回调不再派发，渲染循环整体挂起（画布静止）。
+    // 头像选择面板 / 键盘是原生弹层，底下 WebGL 持续重绘时部分机型上会点不动——
+    // 这是「点头像没反应」的主修；关闭浮层后由 _pauseGameForProfile 重新点火。
+    if (this._pfPaused) {
+      this._pfResumeNeeded = true;
+      return 0;
+    }
+
     if (this._driver === 'canvas' && canvas && typeof canvas.requestAnimationFrame === 'function') {
       try {
         this._pendingId = canvas.requestAnimationFrame((ts) => {
@@ -542,6 +650,7 @@ Page({
     } else if (this.data.showDiag && now - this._diagAt > 600) {
       this._refreshDiag();
     }
+    this._syncPfChip();
   },
 
   _finish(force) {
@@ -556,102 +665,101 @@ Page({
     }, force ? 200 : 380);
   },
 
-  // ---------------------------------------------------------------- 首次进入：微信头像 / 昵称
-  // 画面已经画好、用户还没出发：本地没有完整资料（个人中心 / 欢迎页都没留过）时问一次。
-  // 这是纯 WXML 覆盖层，盖住画布的同时也挡住了「轻触出发」；存的还是全局那一份资料，
-  // 个人中心 / 小火苗 / 里程榜读的都是它，服务端同步走 global-profile 同一条链路。
+  // ---------------------------------------------------------------- 首次进入：微信头像 / 昵称（软提示，绝不锁人）
+  // 本地或个人中心已填过 → 不再弹；弹了也能一键跳过 / 右上角关闭；保存即刻本地生效关浮层，后台静默上服务器。
   _maybeAskProfile() {
     if (this._pfAsked) return;
     this._pfAsked = true;
     try {
       if (this.data.failed) return;
-      if (this._params.start || this._params.autoplay) return; // 自动开跑的场景不拦
-      if (gp.isLoggedOut()) return; // 主动退出登录过的人，不再打扰
+      const params = this._params || {};
+      if (params.start || params.autoplay) return;
       const p = gp.getLocalProfile();
-      if (gp.isComplete(p)) return;
-      this._pfTouched = false;
-      this.setData({
-        pfOpen: true,
-        pfAvatar: (p && p.avatarUrl) || '',
-        pfNick: (p && p.nickName) || '',
-        pfTip: '',
-        pfSaving: false,
-      });
-      // 本地没有不代表服务端没有（换机 / 重装）：后台问一次，服务端有完整资料就悄悄收掉浮层
-      const gen = this._pageGen;
-      gp.syncFromServer()
-        .then((p2) => {
-          if (gen !== this._pageGen || this._pfTouched) return;
-          if (gp.isComplete(p2)) {
-            this.setData({ pfOpen: false, pfAvatar: p2.avatarUrl, pfNick: p2.nickName });
-          }
-        })
-        .catch(() => {});
+      if (gp.isComplete(p)) { this._refreshPfIdentity(); return; }
+      this.setData({ pfOpen: true });
+      this._pauseGameForProfile(true);
     } catch (e) {
       this._pushErr('profile ask', briefErr(e));
     }
   },
 
-  onPfAvatar(e) {
-    const url = e && e.detail && e.detail.avatarUrl;
-    if (!url) return;
-    this._pfTouched = true;
-    this.setData({ pfAvatar: url, pfTip: '' });
+  openProfileSheet() {
+    if (this.data.pfOpen) return;
+    this._refreshPfIdentity();
+    this.setData({ pfOpen: true });
+    this._pauseGameForProfile(true);
   },
 
-  onPfNick(e) {
-    this._pfTouched = true;
-    // 输入时原样保留（别在每次 input 里 trim，光标会跳）；保存时再收口
-    this.setData({ pfNick: String((e && e.detail && e.detail.value) || ''), pfTip: '' });
+  onPfSheetOpenChange(e) {
+    this._pauseGameForProfile(!!(e && e.detail && e.detail.open));
   },
 
-  skipProfile() {
-    if (this.data.pfSaving) return;
-    this._pfTouched = true;
-    this.setData({ pfOpen: false });
+  onPfSheetClose() {
+    this._pauseGameForProfile(false);
+    if (this.data.pfOpen) this.setData({ pfOpen: false });
+    this._refreshPfIdentity();
+    try { rankApi.ensureIdentity(); } catch (e) {}
   },
 
-  // 只在昵称上拦住；头像没选就沿用默认图，和欢迎页一致。任何失败都先放人进游戏。
-  saveProfile() {
-    if (this.data.pfSaving) return;
-    this._pfTouched = true;
-    const nickName = String(this.data.pfNick || '').trim();
-    if (!nickName) {
-      this.setData({ pfTip: '写个昵称吧' });
-      return;
+  onPfSheetSaved(e) {
+    this._pauseGameForProfile(false);
+    if (this.data.pfOpen) this.setData({ pfOpen: false });
+    this._refreshPfIdentity();
+    try { rankApi.ensureIdentity(); } catch (e) {}
+    if (this.data.rankOpen && this.data.barShow) {
+      this.setData({ rankOpen: false });
+      this.openRank();
     }
-    const avatarUrl = this.data.pfAvatar || '/assets/default-avatar.png';
-    this.setData({ pfSaving: true, pfTip: '' });
-    const gen = this._pageGen;
-    let saved = null;
+  },
+
+  _refreshPfIdentity() {
+    const p = gp.getLocalProfile() || {};
+    const patch = {};
+    if ((p.avatarUrl || '') !== this.data.pfAvatar) patch.pfAvatar = p.avatarUrl || '';
+    if ((p.nickName || '') !== this.data.pfNick) patch.pfNick = p.nickName || '';
+    if (Object.keys(patch).length) this.setData(patch);
+    this._syncPfChip();
+  },
+
+  _syncPfChip() {
+    let st = '';
+    try { st = (this._app && this._app.game && this._app.game.state) || ''; } catch (e) {}
+    const show = !this.data.loading && !this.data.failed && !this.data.barShow && !this.data.rankOpen && !this.data.pfOpen &&
+      (st === 'title' || st === 'over' || st === 'ready' || st === 'pause');
+    if (show !== this.data.pfChipShow) this.setData({ pfChipShow: show });
+  },
+
+  _pauseGameForProfile(pausing) {
     try {
-      saved = gp.saveLocalProfile({ nickName: nickName, avatarUrl: avatarUrl });
-      gp.markLoggedIn();
-      gp.markDirty();
+      if (this._pfPaused === pausing) return;
+      this._pfPaused = pausing;
+      if (pausing) this._pfResumeNeeded = true;
+      const app = this._app;
+      const game = app && app.game;
+      if (pausing) {
+        // 只把状态机压进 pause（run/intro 才有效；title 态本来就是等待点击，无需压）。
+        // 渲染与逻辑推进由 _schedule 里的帧门闩挂起——头像/昵称的原生弹层（选择面板、键盘、
+        // 隐私弹窗）在画布静止时才能稳定接管，这是「点头像没反应」的主修。
+        if (game && typeof game.pause === 'function' && (game.state === 'run' || game.state === 'intro')) {
+          this._pfPausedByGate = true;
+          game.pause();
+        }
+      } else {
+        // 先放行帧循环，再恢复状态机，最后重新点火渲染循环
+        const resumed = this._pfResumeNeeded;
+        this._pfResumeNeeded = false;
+        if (this._pfPausedByGate && game && typeof game.resume === 'function' && game.state === 'pause') {
+          game.resume();
+        }
+        this._pfPausedByGate = false;
+        if (resumed) {
+          const fn = this._lastFn;
+          if (typeof fn === 'function') this._schedule(fn); // 重新点火渲染循环
+        }
+      }
     } catch (e) {
-      this._pushErr('profile save', briefErr(e));
+      this._pushErr('profile pause', briefErr(e));
     }
-    const settle = (tip) => {
-      if (gen !== this._pageGen) return;
-      this.setData({ pfSaving: false, pfOpen: false });
-      try { wx.showToast({ title: tip, icon: 'none' }); } catch (e) { /* ignore */ }
-      // 里程榜身份立刻补上（内部静默失败，绝不影响游戏）
-      try { rankApi.ensureIdentity(); } catch (e) { /* ignore */ }
-    };
-    gp.pushLocalProfile(saved || gp.getLocalProfile())
-      .then((latest) => {
-        // 服务端回了正式头像地址：替换掉本地临时路径（只在本地还是临时文件时换）
-        try {
-          if (gen === this._pageGen && latest && latest.avatarUrl) {
-            const cur = gp.getLocalProfile() || {};
-            if (cur.avatarUrl && String(cur.avatarUrl).indexOf('http') !== 0) {
-              gp.saveLocalProfile({ avatarUrl: latest.avatarUrl });
-            }
-          }
-        } catch (e) { /* ignore */ }
-        settle('已同步');
-      })
-      .catch(() => settle('已保存到本机'));
   },
 
   // ---------------------------------------------------------------- 诊断
@@ -719,6 +827,10 @@ Page({
     this._loopGen++;
     if (this._tick) clearInterval(this._tick);
     this._tick = 0;
+    if (this._settleT) { clearTimeout(this._settleT); this._settleT = 0; }
+    if (this._rankBarT) { clearTimeout(this._rankBarT); this._rankBarT = 0; }
+    this._lastRun = null;
+    this._rankListRect = null;
     if (typeof this._qStop === 'function') {
       try { this._qStop(); } catch (e) { /* ignore */ }
       this._qStop = null;
@@ -736,7 +848,7 @@ Page({
     this._lastErrMsg = '';
     this.setData({
       failed: false, errorMsg: '', loading: true, warn: '',
-      barShow: false, rankOpen: false, barPending: false, barRank: 0, barDelta: 0, barNewBest: false,
+      barShow: false, rankOpen: false, barPending: false, barRank: 0, barDelta: 0, barNewBest: false, barTotal: 0,
     });
     this.boot();
   },
@@ -785,18 +897,45 @@ Page({
     const r = result || {};
     const dist = Math.max(0, Math.floor(Number(r.dist) || 0));
     if (!dist) return; // 没跑出里程（例如连终点都没到），不打扰
-    // 结算条先出「里程」，名次等提交回来再补——断网时至少能看到自己跑了多少
+    if (this._params && this._params.autoplay) return; // 演示模式：机器人跑的里程不进榜，也不弹结算
+    const zone = String(r.zone || '');
+    const hour = Number(r.hour) || 0;
+    const light = Math.max(0, Math.floor(Number(r.light) || 0));
+    const lit = Math.max(0, Math.floor(Number(r.lit) || 0));
+
+    // 明信片分享要用的原始数据：分享时游戏必须仍在结算态，避免把上一局的数字带到标题页
+    this._lastRun = { dist: dist, light: light, lit: lit, hour: hour, zone: zone, newBest: !!r.newBest, cause: String(r.cause || '') };
+
     this._rankBusy = false;
+    // 先把文案、数字都备好，明信片稍等片刻再浮上来：留一拍给画布里的黄昏
     this.setData({
-      barShow: true,
       barDist: dist,
       barRank: 0,
       barBest: 0,
       barDelta: 0,
       barNewBest: false,
       barPending: true,
+      barTotal: 0,
+      settleZone: ZONE_NAME[zone] || '山谷',
+      settleHour: hourName(hour) + ' ' + hourClock(hour),
+      settleMood: moodLine(dist),
+      settleLine: ZONE_LINE[zone] || '风从草尖上走过',
+      settleShareSub: '把 ' + dist + ' 米的暮色，寄给朋友',
+      settleLight: light,
+      settleLit: lit,
+      settleNewBest: !!r.newBest,
     });
+
     const gen = this._pageGen;
+    if (this._settleT) clearTimeout(this._settleT);
+    this._settleT = setTimeout(() => {
+      this._settleT = 0;
+      if (gen !== this._pageGen) return;
+      const g = this._app && this._app.game;
+      if (!g || g.state !== 'over') return; // 已经又出发了，不补一张旧明信片
+      this.setData({ barShow: true });
+    }, 420);
+
     rankApi
       .submitScore({ dist: dist, cause: r.cause, lit: r.lit })
       .then((res) => {
@@ -813,6 +952,8 @@ Page({
           barBest: res.best,
           barNewBest: res.isNewBest,
           barDelta: res.rankDelta,
+          barTotal: res.total,
+          settleNewBest: !!(res.isNewBest || this.data.settleNewBest),
         });
       })
       .catch(() => {
@@ -820,24 +961,67 @@ Page({
       });
   },
 
-  /** 新一局开始：收起结算条与榜单 */
+  /** 新一局开始：收起明信片与榜单 */
   _resetRankUi() {
+    if (this._settleT) { clearTimeout(this._settleT); this._settleT = 0; }
     if (!this.data.barShow && !this.data.rankOpen) return;
     this.setData({ barShow: false, rankOpen: false, barPending: false });
   },
 
+  /** 再走一程：直接让游戏开新局（与画布上「轻触再走一程」同一条路），并换一片山谷 */
+  again() {
+    const app = this._app;
+    const game = app && app.game;
+    if (!game || typeof game.again !== 'function' || game.state !== 'over') {
+      this.setData({ barShow: false });
+      return;
+    }
+    const gen = this._pageGen;
+    const fire = () => {
+      if (gen !== this._pageGen) return;
+      try {
+        game.again((Math.random() * 1e9) >>> 0);
+        if (app.world && typeof app.world.snap === 'function') app.world.snap();
+      } catch (e) {
+        this._pushErr('again', briefErr(e));
+      }
+      this.setData({ barShow: false });
+    };
+    // 和画布上一样，结算满 0.9 秒后才接这次点击；不到就等一小会儿
+    const wait = Math.max(0, 0.9 - (game.stateT || 0)) * 1000;
+    if (wait > 30) setTimeout(fire, wait); else fire();
+  },
+
+  /** 分享时才算「这一程」：只在结算态、里程超过 20 米时带数字 */
+  _shareRun() {
+    const r = this._lastRun;
+    const g = this._app && this._app.game;
+    if (!r || !g || g.state !== 'over' || !(r.dist > 20)) return null;
+    return r;
+  },
+
   openRank() {
     if (!this.data.barShow) return;
-    this.setData({ rankOpen: true, rankLoading: true, rankErr: '' });
+    this.setData({ rankOpen: true, rankLoading: true, rankErr: '', rankList: [], rankMe: null, rankBarShow: false });
     const gen = this._pageGen;
     let p = null;
     try {
-      p = rankApi.fetchRank(50);
+      p = rankApi.fetchRank(100);
     } catch (e) {
       // 拉榜这一层同步抛错（极少见）也不能让页面崩掉
       this.setData({ rankLoading: false, rankErr: '榜单暂时拉不到' });
       return;
     }
+    // 榜单窗口的位置：拖动右侧滑条时，把手指的纵坐标换算成滚动距离
+    setTimeout(() => {
+      if (gen !== this._pageGen) return;
+      try {
+        wx.createSelectorQuery().in(this).select('.dusk-rank-list').boundingClientRect((rc) => {
+          if (rc && rc.height > 0) this._rankListRect = { top: rc.top, height: rc.height };
+        }).exec();
+      } catch (e) { /* 量不到就只保留滑动，不影响读榜 */ }
+    }, 60);
+
     p
       .then((res) => {
         if (gen !== this._pageGen) return;
@@ -846,12 +1030,21 @@ Page({
           return;
         }
         const meId = res.me ? res.me.id : 0;
+        const list = (res.list || []).map((x) => this._decorate(x, meId));
+        const thumbH = this._rankThumbH(list.length);
+        // scroll-top 是数据驱动的：每次微调 0/1px，保证重开榜单时列表回到顶部
+        const resetTop = this.data.rankScrollTop === 0 ? 1 : 0;
         this.setData({
           rankLoading: false,
           rankErr: '',
-          rankList: (res.list || []).map((x) => this._decorate(x, meId)),
+          rankList: list,
           rankMe: res.me ? this._decorate(res.me, meId) : null,
           rankTotal: res.total || 0,
+          rankScrollTop: resetTop,
+          rankBarShow: thumbH > 0,
+          rankBarIdle: true,
+          rankThumbH: thumbH,
+          rankThumbTop: 0,
         });
       })
       .catch(() => {
@@ -860,7 +1053,66 @@ Page({
   },
 
   closeRank() {
+    if (this._rankBarT) { clearTimeout(this._rankBarT); this._rankBarT = 0; }
     if (this.data.rankOpen) this.setData({ rankOpen: false });
+  },
+
+  /** 固定窗口 7 行（728rpx）：名单超过一屏才给滑条；滑块高度按比例缩 */
+  _rankThumbH(n) {
+    const content = n * 104;
+    if (content <= 728) return 0;
+    return Math.max(72, Math.round((728 * 728) / content));
+  },
+
+  _armRankBarIdle() {
+    if (this._rankBarT) clearTimeout(this._rankBarT);
+    this._rankBarT = setTimeout(() => {
+      this._rankBarT = 0;
+      if (this.data.rankBarShow && !this.data.rankBarIdle) this.setData({ rankBarIdle: true });
+    }, 1000);
+  },
+
+  onRankScroll(e) {
+    const n = (this.data.rankList || []).length;
+    if (!n || !this.data.rankBarShow) return;
+    const top = Math.max(0, Number(e && e.detail && e.detail.scrollTop) || 0);
+    const k = (this._cssW || 375) / 750; // rpx -> px
+    const maxPx = Math.max(1, (n * 104 - 728) * k);
+    const ratio = Math.max(0, Math.min(1, top / maxPx));
+    const thumbH = this.data.rankThumbH || 72;
+    const thumbTop = Math.round(ratio * (728 - thumbH));
+    const patch = {};
+    if (thumbTop !== this.data.rankThumbTop) patch.rankThumbTop = thumbTop;
+    if (this.data.rankBarIdle) patch.rankBarIdle = false;
+    if (Object.keys(patch).length) this.setData(patch);
+    this._armRankBarIdle();
+  },
+
+  /** 拖动 / 点按右侧滑条：把手指位置换算成列表滚动位置 */
+  onRankBarTouch(e) {
+    const n = (this.data.rankList || []).length;
+    const rc = this._rankListRect;
+    if (!n || !this.data.rankBarShow || !rc) return;
+    const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+    if (!t) return;
+    const y = typeof t.clientY === 'number' ? t.clientY : t.y;
+    if (typeof y !== 'number') return;
+
+    const k = (this._cssW || 375) / 750;
+    const thumbH = this.data.rankThumbH || 72;
+    const thumbPx = thumbH * k;
+    const maxPx = Math.max(1, (n * 104 - 728) * k);
+    const travel = Math.max(1, rc.height - thumbPx);
+    const ratio = Math.max(0, Math.min(1, (y - rc.top - thumbPx / 2) / travel));
+    const top = Math.round(ratio * maxPx);
+    // scroll-top 由数据驱动：手指不动时要给一个不同的值，列表才会跟着走
+    const nextTop = top === this.data.rankScrollTop ? Math.min(Math.round(maxPx), top + 1) : top;
+    this.setData({
+      rankScrollTop: nextTop,
+      rankThumbTop: Math.round(ratio * (728 - thumbH)),
+      rankBarIdle: false,
+    });
+    this._armRankBarIdle();
   },
 
   /** 补全展示字段：头像转绝对地址、无头像时用昵称首字占位 */
@@ -902,28 +1154,53 @@ Page({
   },
 
   onTouchStart(e) {
+    if (this.data.pfOpen) return; // 留名浮层开着：触摸绝不喂给游戏（老机型 canvas 原生层点穿保护）
     const p = this._pt(e);
     if (!p || !this._pointer) return;
     this._pointer.down(p.id, p.x, p.y, p.t);
   },
   onTouchMove(e) {
+    if (this.data.pfOpen) return;
     const p = this._pt(e);
     if (!p || !this._pointer) return;
     this._pointer.move(p.id, p.x, p.y, p.t);
   },
   onTouchEnd(e) {
+    if (this.data.pfOpen) return;
     const p = this._pt(e);
     if (!p || !this._pointer) return;
     this._pointer.up(p.id, p.x, p.y, p.t);
   },
   onTouchCancel(e) {
+    if (this.data.pfOpen) return;
     const p = this._pt(e);
     if (!p || !this._pointer) return;
     this._pointer.cancel(p.id, p.x, p.y, p.t);
   },
 
   onShareAppMessage() {
-    return { title: '一路向晚 · 拾光点灯，天就跟着晚下来', path: '/packageDusk/pages/play/play' };
+    const run = this._shareRun();
+    if (!run) {
+      return { title: '拾光点灯，天就跟着晚下来 · 一路向晚', path: '/packageDusk/pages/play/play?from=share' };
+    }
+    const hm = hourName(run.hour);
+    let title;
+    if (run.newBest) title = '今夜走得更远：' + run.dist + ' 米，点亮 ' + run.lit + ' 盏灯 · 一路向晚';
+    else if (run.lit > 0) title = hm + '的山谷，我走了 ' + run.dist + ' 米，点亮 ' + run.lit + ' 盏灯 · 一路向晚';
+    else title = hm + '的山谷，我走了 ' + run.dist + ' 米 · 一路向晚';
+    return {
+      title: title,
+      path: '/packageDusk/pages/play/play?from=share&d=' + run.dist + '&l=' + run.lit,
+    };
+  },
+
+  onShareTimeline() {
+    const run = this._shareRun();
+    if (!run) return { title: '拾光点灯，天就跟着晚下来 · 一路向晚', query: 'from=share' };
+    return {
+      title: '这一程的暮色：走了 ' + run.dist + ' 米，点亮 ' + run.lit + ' 盏灯 · 一路向晚',
+      query: 'from=share&d=' + run.dist + '&l=' + run.lit,
+    };
   },
 
   _safeArea(sys) {

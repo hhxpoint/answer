@@ -94,6 +94,16 @@
   min-width: 0;
 }
 
+.hero-edit-tag {
+  flex-shrink: 0;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  color: #5b4b2a;
+  background: rgba(255, 244, 220, 0.9);
+  border: 1rpx solid rgba(214, 188, 130, 0.45);
+}
+
 .nickname {
   display: block;
   font-size: 34rpx;

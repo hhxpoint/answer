@@ -1,44 +1,31 @@
-// 全局资料门禁：没填头像昵称时，任何页面都要先去完善资料
+// 全局资料软守卫 + 小火苗提审包下线契约测试
+// 契约：任何页面 onShow 调 profileGuard.guard() 都直接放行（false），绝不 reLaunch；
+//       小火苗 packageCouple 不在提审 app.json 与上传包中，但源码目录完整保留，可用 tools/couple-offline.js 恢复。
 const path = require('path');
 const fs = require('fs');
+const cp = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const GP = path.join(ROOT, 'utils', 'global-profile.js');
 const GUARD = path.join(ROOT, 'utils', 'profile-guard.js');
 const WELCOME = path.join(ROOT, 'pages', 'welcome', 'welcome.js');
 
-const storage = {};
-const relaunches = [];
-let current = { route: 'packageCouple/pages/home/home', options: { space: '3' } };
-let profile = {};
-
+const storage = { 'onboard:from': '/packageCrab/pages/play/play' };
+const navigations = [];
 global.wx = new Proxy({
   getStorageSync: (k) => (k in storage ? storage[k] : ''),
   setStorageSync: (k, v) => { storage[k] = v; },
   removeStorageSync: (k) => { delete storage[k]; },
-  reLaunch: (o) => { relaunches.push(o.url); if (o.success) o.success({}); },
-  showToast: () => {},
-  getStorageInfoSync: () => ({ keys: Object.keys(storage) })
+  reLaunch: (o) => { navigations.push(['reLaunch', o.url]); if (o.success) o.success({}); },
+  switchTab: (o) => { navigations.push(['switchTab', o.url]); if (o.success) o.success({}); },
 }, {
   get: (t, k) => (k in t ? t[k] : function () {}),
-  has: () => true
+  has: () => true,
 });
+let current = { route: 'packageCrab/pages/play/play', options: { d: '1' } };
 global.getCurrentPages = () => [current];
 global.getApp = () => ({ globalData: {} });
-global.Page = (d) => { global.__def = d; };
-
-require.cache[require.resolve(GP)] = {
-  id: GP, filename: GP, loaded: true,
-  exports: {
-    getLocalProfile: () => profile,
-    pushLocalProfile: () => Promise.resolve({ avatarUrl: 'https://x/a.png' }),
-    markLoggedIn: () => {},
-    markDirty: () => {},
-    clearSession: () => {},
-    getToken: () => '',
-    absUrl: (u) => u
-  }
-};
+let pageDef = null;
+global.Page = (d) => { pageDef = d; };
 
 const fails = [];
 function check(name, cond, extra) {
@@ -48,78 +35,66 @@ function check(name, cond, extra) {
 
 const guard = require(GUARD);
 
-// 1) 没资料 → 拦
-profile = {};
-relaunches.length = 0;
-const blocked = guard.guard();
-check('没资料时拦下', blocked === true);
-check('跳到完善资料页', String(relaunches[0] || '').indexOf('/pages/welcome/welcome?from=') === 0, relaunches[0]);
-check('带上原页面（含 query）', decodeURIComponent(relaunches[0] || '').indexOf('/packageCouple/pages/home/home?space=3') > 0, relaunches[0]);
-check('来源已记住', guard.takeFrom() === '/packageCouple/pages/home/home?space=3', guard.takeFrom());
+// 1) 软守卫：无资料也绝不拦截
+current = { route: 'packageCrab/pages/play/play', options: { d: '1' } };
+storage.userProfile = '';
+check('无头像昵称 guard 返回 false', guard.guard() === false);
+check('未触发任何跳转', navigations.length === 0, JSON.stringify(navigations));
 
-// 2) 有资料 → 放行
-profile = { nickName: '阿星', avatarUrl: 'https://hhxpoint.me/a.png' };
-relaunches.length = 0;
-check('有资料时放行', guard.guard() === false);
-check('不放行时不跳转', relaunches.length === 0);
-
-// 3) 只有昵称 / 只有头像 → 仍拦
-profile = { nickName: '阿星', avatarUrl: '' };
-check('只有昵称也拦', guard.guard() === true);
-profile = { nickName: '', avatarUrl: 'https://x/a.png' };
-check('只有头像也拦', guard.guard() === true);
-
-// 4) 资料页与用户中心不拦（避免死循环）
-profile = {};
-current = { route: 'pages/welcome/welcome', options: {} };
-check('资料页自身不拦', guard.guard() === false);
-current = { route: 'pages/user/user', options: {} };
-check('用户中心不拦', guard.guard() === false);
-
-// 5) 所有页面都注入了门禁（除豁免页）
+// 2) app.json / project.config.json / 源码保留 / 开关一致性
 const app = JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8'));
-const pages = [];
-(app.pages || []).forEach((p) => pages.push(p));
-(app.subPackages || []).forEach((s) => (s.pages || []).forEach((p) => pages.push(s.root + '/' + p)));
-// 豁免：完善资料页与用户中心（避免死循环）；一路向晚是全屏游戏页，进入时不该被资料门禁打断
-// （入口在首页，首页已注入守卫，用户进游戏前必然已过门禁）
-const SKIP = ['pages/welcome/welcome', 'pages/user/user', 'packageDusk/pages/play/play', 'packageCrab/pages/play/play'];
-let injected = 0;
-let missing = [];
-pages.forEach(function (p) {
-  const js = path.join(ROOT, p + '.js');
-  if (!fs.existsSync(js)) return;
-  const src = fs.readFileSync(js, 'utf8');
-  if (src.indexOf('profileGuard') >= 0) injected++;
-  else if (SKIP.indexOf(p) < 0) missing.push(p);
-});
-check('除豁免页外全部注入', missing.length === 0, 'injected=' + injected + ' missing=' + missing.length);
-check('页面总数合理', pages.length >= 80, 'pages=' + pages.length);
+const proj = JSON.parse(fs.readFileSync(path.join(ROOT, 'project.config.json'), 'utf8'));
+const subRoots = (app.subPackages || []).map(s => s.root);
+check('提审 app.json 已移除 packageCouple 分包', subRoots.indexOf('packageCouple') < 0);
+check('packageCrab / packageDusk 分包仍在',
+  subRoots.indexOf('packageCrab') >= 0 && subRoots.indexOf('packageDusk') >= 0);
+const ignores = (proj.packOptions && proj.packOptions.ignore) || [];
+check('上传忽略包含 packageCouple 与 backups',
+  ignores.some(x => x.type === 'folder' && x.value === 'packageCouple') &&
+  ignores.some(x => x.type === 'folder' && x.value === 'backups'));
+check('packageCouple 源码完整保留',
+  fs.existsSync(path.join(ROOT, 'packageCouple/pages/spaces/spaces.js')) &&
+  fs.existsSync(path.join(ROOT, 'packageCouple/pages/chat/chat.js')));
+const flags = require('../utils/feature-flags.js');
+check('COUPLE_SOCIAL_ENABLED 前端开关为 false', flags.COUPLE_SOCIAL_ENABLED === false);
 
-// 6) 完善资料页：保存逻辑
-profile = {};
-current = { route: 'pages/welcome/welcome', options: { from: encodeURIComponent('/pages/index/index') } };
-delete require.cache[require.resolve(WELCOME)];
+const couplePages = require('../tools/couple-offline-pages.json');
+const totalPages = app.pages.length + (app.subPackages || []).reduce((n, s) => n + s.pages.length, 0);
+check('移除小火苗后注册页数合理', totalPages >= 70, 'total=' + totalPages);
+check('couple 页面清单 15 个完整保留在脚本', couplePages.length === 15);
+
+// 3) 首页小火苗入口用 wx:if 隐藏且 goCouple 有软拦截
+const idxWxml = fs.readFileSync(path.join(ROOT, 'pages/index/index.wxml'), 'utf8');
+check('首页小火苗入口按 coupleEnabled 显隐', idxWxml.indexOf('wx:if="{{coupleEnabled}}"') >= 0);
+
+// 4) welcome 页：可跳过 + 保存/关闭都能安全离开（含 reLaunch 失败回退 switchTab）
 require(WELCOME);
-const w = Object.assign({}, global.__def);
-w.data = JSON.parse(JSON.stringify(global.__def.data));
-w.setData = function (patch) { Object.assign(this.data, patch); };
-w.onLoad(current.options);
-check('资料页带回来源', w.data.from === '/pages/index/index', w.data.from);
+const w = Object.assign({}, pageDef);
+w.data = JSON.parse(JSON.stringify(pageDef.data));
+w.setData = function (p) { Object.assign(this.data, p); };
+w.onLoad({ from: encodeURIComponent('/pages/index/index') });
+check('welcome 接收 from 参数', w.data.from === '/pages/index/index');
 
-w.save();
-check('没填昵称给提示', w.data.tip === '请填写昵称', w.data.tip);
+navigations.length = 0;
+w.onSheetClose();
+check('welcome 跳过关闭后回到来源页', navigations.some(x => x[1] === '/pages/index/index'), JSON.stringify(navigations));
 
-w.data.nickName = '阿星';
-w.data.avatarUrl = 'https://x/a.png';
-relaunches.length = 0;
-w.save();
+// 模拟 reLaunch 失败 -> 走 switchTab
+const oldRe = wx.reLaunch;
+wx.reLaunch = (o) => { navigations.push(['reLaunchFail', o.url]); if (o.fail) o.fail({}); };
+const w2 = Object.assign({}, pageDef);
+w2.data = JSON.parse(JSON.stringify(pageDef.data));
+w2.setData = function (p) { Object.assign(this.data, p); };
+w2.onLoad({ from: encodeURIComponent('/pages/user/user') });
+navigations.length = 0;
+w2.onSheetSaved();
+check('welcome reLaunch 失败自动 switchTab 兜底', navigations.some(x => x[0] === 'switchTab' && x[1] === '/pages/user/user'), JSON.stringify(navigations));
+wx.reLaunch = oldRe;
 
-setTimeout(function () {
-  check('保存后写本地资料', (storage.userProfile || {}).nickName === '阿星', JSON.stringify(storage.userProfile || {}));
-  check('保存后回到来源页', String(relaunches[0] || '') === '/pages/index/index', String(relaunches[0] || ''));
-  check('来源已清理', !storage['onboard:from']);
+// 5) 一键恢复脚本在临时环境可逆（只验证脚本语法与页面清单文件，不在仓库里真切 on）
+cp.execFileSync(process.execPath, ['--check', path.join(ROOT, 'tools/couple-offline.js')]);
+const st = JSON.parse(cp.execFileSync(process.execPath, [path.join(ROOT, 'tools/couple-offline.js'), 'status']).toString('utf8'));
+check('offline 脚本 status 报告 off 且源码存在', st.inAppJsonSubPackages === false && st.uploadIgnored === true && st.sourceDirPresent === true);
 
-  console.log(fails.length ? '\nGUARD_FAILED: ' + fails.join(', ') : '\nGUARD_OK');
-  process.exit(fails.length ? 1 : 0);
-}, 420);
+console.log(fails.length ? '\nGUARD_FAILED: ' + fails.join(', ') : '\nGUARD_OK');
+process.exit(fails.length ? 1 : 0);

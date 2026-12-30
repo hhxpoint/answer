@@ -1,6 +1,7 @@
 {
   "navigationBarTitleText": "机器学习问答",
   "usingComponents": {
-    "qa-card": "/components/qa-card/qa-card"
+    "qa-card": "/components/qa-card/qa-card",
+    "profile-sheet": "/components/profile-sheet/profile-sheet"
   }
 }

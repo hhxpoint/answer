@@ -451,3 +451,19 @@ page[theme="dark"] {
 .crab-entry-title { font-size: 32rpx; font-weight: 700; color: #0c4d58; letter-spacing: 1rpx; }
 .crab-entry-sub { margin-top: 6rpx; font-size: 22rpx; color: #4c858e; }
 .crab-entry-arrow { position: relative; font-size: 40rpx; color: #6cb8bd; }
+
+.home-pf-bar {
+  margin: 20rpx 24rpx 8rpx;
+  padding: 18rpx 24rpx;
+  border-radius: 24rpx;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  box-shadow: 0 6rpx 20rpx rgba(30, 40, 60, 0.06);
+}
+.home-pf-ava { width: 68rpx; height: 68rpx; border-radius: 50%; flex-shrink: 0; }
+.home-pf-ph { background: #f2f4f7; color: #ff7e57; font-size: 36rpx; text-align: center; line-height: 68rpx; }
+.home-pf-text { margin-left: 20rpx; flex: 1; min-width: 0; }
+.home-pf-name { font-size: 28rpx; font-weight: 600; color: #232833; }
+.home-pf-sub { margin-top: 4rpx; font-size: 21rpx; color: #8b93a1; }
+.home-pf-arrow { font-size: 23rpx; color: #f2704b; flex-shrink: 0; }

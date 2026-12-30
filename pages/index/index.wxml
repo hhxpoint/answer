@@ -1,5 +1,16 @@
-<!-- 我们的小火苗入口 -->
-<view class="couple-entry" bindtap="goCouple">
+<!-- 全局个人资料胶囊：一路向晚 / 蟹蟹你 / 个人中心共用 -->
+<view class="home-pf-bar" bindtap="openHomeProfile">
+  <image wx:if="{{homeAvatar}}" class="home-pf-ava" src="{{homeAvatar}}" mode="aspectFill"></image>
+  <view wx:else class="home-pf-ava home-pf-ph">＋</view>
+  <view class="home-pf-text">
+    <view class="home-pf-name">{{homeNick || '设置微信头像昵称'}}</view>
+    <view class="home-pf-sub">{{homeNick ? '资料已同步到一路向晚、蟹蟹你和里程榜' : '填一次，一路向晚、蟹蟹你和个人页通用'}}</view>
+  </view>
+  <view class="home-pf-arrow">{{homeNick ? '修改' : '去设置'}} ›</view>
+</view>
+
+<!-- 我们的小火苗入口（社交类目提审包下线时隐藏） -->
+<view wx:if="{{coupleEnabled}}" class="couple-entry" bindtap="goCouple">
   <view class="couple-entry-glow"></view>
   <view class="couple-entry-flame">
     <view class="mini-flame">
@@ -286,3 +297,15 @@
   </view>
 
 </view>
+
+<profile-sheet
+  open="{{pfOpen}}"
+  theme="light"
+  eyebrow="全 局 名 片"
+  title="头像与昵称"
+  subtitle="保存后立即同步到个人中心、一路向晚、蟹蟹你和里程榜"
+  save-text="保存资料"
+  skip-text="暂不修改"
+  bind:close="onHomePfClose"
+  bind:saved="onHomePfSaved"
+/>

@@ -3,5 +3,8 @@
   "navigationBarBackgroundColor": "#fff9f4",
   "navigationBarTextStyle": "black",
   "backgroundColor": "#fff9f4",
-  "navigationStyle": "default"
+  "navigationStyle": "default",
+  "usingComponents": {
+    "profile-sheet": "/components/profile-sheet/profile-sheet"
+  }
 }

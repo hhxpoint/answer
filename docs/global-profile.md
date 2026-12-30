@@ -1,6 +1,26 @@
-# 全局个人资料同步（个人中心 ↔ 小火苗）
+# 全局个人资料同步（个人中心 ↔ 一路向晚 ↔ 蟹蟹你）
+
+> **1.66.0 起**：小火苗已在提审包下线（服务端 `/login`、`/me`、`/profile` 和头像文件接口仍共用 `couple.service`，它们不属于社交页面，继续正常服务）。现在这份资料由 **个人中心、首页、一路向晚、蟹蟹你和两个里程榜** 共用。
 
 > 目标：只填一次微信头像 + 昵称，个人中心和小火苗共用同一份资料；任何一边更新，另一边自动同步；不重复建号。
+
+## 0. 统一组件与非阻断契约（1.66.0 起必读）
+
+- **共用组件**：`components/profile-sheet/`（放主包，分包页面 `usingComponents` 直接引用同一路径；样式隔离 `isolated`）。
+  - 属性：`open`（显隐）、`theme`（`warm` 暮色 / `ocean` 海蓝 / `light` 浅色）、`eyebrow`、`title`、`subtitle`、`saveText`、`skipText`、`autoCloseServer`。
+  - 事件：`openchange`（`{ open }`，游戏页据此挂起/恢复 WebGL 帧循环）、`saved`（本地已保存并关闭后触发）、`skip`、`close`（`{ reason: 'save'|'skip'|'cancel'|'auto' }`）。
+  - 原生能力：`<button open-type="chooseAvatar">` + `<input type="nickname">` + `bindnicknamereview` + `bindkeyboardheightchange`；输入框 `adjust-position="{{false}}"`，用卡片 `margin-bottom` 让位键盘，防止键盘收起后 WebGL canvas 留在偏移位置导致点击落空。
+  - 隐私预检：打开时调 `wx.getPrivacySetting` → `needAuthorization` 时 `wx.requirePrivacyAuthorize`；拒绝只提示不锁流程；老基础库无此 API 直接跳过。
+  - 跳过头像兜底：点头像 1.6s 无回调计一次失败，连续 2 次提示「头像选不了也可以只用昵称或默认头像保存」。
+- **绝不锁人三条铁律**：
+  1. 弹层永远带明确跳过文案和右上角 `×`。
+  2. `onSave` 同步调用 `gp.saveProfile(...)` 写本地并广播，**立即** `_doClose('save')` 并触发 `saved`；服务端 `pushLocalProfile` 在后台跑，不阻塞关窗。
+  3. 游戏页 `onHide` 自动关闭弹层并解除帧循环挂起，杜绝切后台回来卡死。
+- **跨页立即同步**：`gp.subscribe(fn)` 发布订阅。`saveLocalProfile` / `saveProfile` / `acceptServerUser` / `clearSession` 都会触发广播并同步写 `getApp().globalData.userProfile`。已接入订阅的页面：个人中心、首页、一路向晚、蟹蟹你。
+- **服务端头像与昵称同步细节**：
+  - 微信 `chooseAvatar` 返回的 `http://tmp/...` / `wxfile://...` 是本地临时文件，现在通过 `readFile` 读成 base64 `data:image/...` 再 POST 到 `/profile`（修复了旧版把 `http://` 一律当远程 URL 丢弃、导致只传昵称不传头像的 bug）。
+  - 头像读取失败降级为空，不传 `avatar` 字段（服务端保留原头像），昵称照样 POST。
+  - `pushLocalProfile` 改为串行队列（新修改在排队执行时读取最新 `getLocalProfile()`），并加 `editSeq` 本地编辑代数保护：在途请求发出后若本地又改了资料，旧服务端响应不会覆盖本地新值、也不会清掉 `DIRTY` 标记。调用方有 8 秒封顶超时兜底，绝不吊死页面。
 
 ## 1. 单一身份
 
@@ -34,14 +54,14 @@
 - 自动调用 `pushLocalProfile()` 把本机资料带到服务端，成功则直接进入 home
 - 失败才显示表单，并用本地昵称/头像预填
 
-### D. 游戏页（packageDusk/pages/play）首次进入补资料
-- 画面画好、加载层收起后（`_finish()` 里）判断一次：本地 `userProfile` 不完整就弹「留个名字」浮层
-- 浮层是纯 WXML 覆盖层（`hidden` 切换）：既盖住画布，也挡住「轻触出发」，游戏不会被误开
+### D. 游戏页（packageDusk/pages/play）首次进入补资料（硬门禁）
+- 画面画好、加载层收起后（`_finish()` 里）判断一次：本地 `userProfile` 不完整就弹「留个名字」浮层，**必须留下昵称才能过去**
+- 浮层是纯 WXML 覆盖层（`hidden` 切换）：既盖住画布，也挡住「轻触出发」，游戏不会被误开；**没有「稍后再说」之类的跳过入口**（与欢迎页一致）
 - 头像走 `<button open-type="chooseAvatar">`，昵称走 `<input type="nickname">`；昵称必填，头像不选则用 `/assets/default-avatar.png`
-- 保存链路与其他页面完全一致：`saveLocalProfile` → `markLoggedIn` → `markDirty` → `pushLocalProfile` → `ensureIdentity`；成功后回填服务端头像地址
-- 本地没有 ≠ 服务端没有：浮层出现的同时后台 `syncFromServer()` 问一次，服务端若已有完整资料就悄悄收起浮层（换机 / 重装自动带回）；用户一旦动过浮层（选头像 / 输昵称 / 稍后再说）就不再收
-- 兜底：网络失败提示「已保存到本机」并照常放人进游戏；「稍后再说」随时可跳过
-- 不打扰的情况：`gp.isLoggedOut()`（主动退出登录）、带 `start/autoplay` 参数的自动开跑场景；每次进入页面最多问一次（`retry()` 后重新计）
+- 保存链路与其他页面完全一致：`saveLocalProfile` → `markLoggedIn` → `markDirty` → `pushLocalProfile` → `ensureIdentity`；成功后把本地的临时头像（`http://tmp/...` / `wxfile://...` / 默认图）回填为服务端 `https://` 正式地址（判定只看 `https://`，不能看 `indexOf('http')`，临时路径也以 `http://` 开头）
+- 本地没有 ≠ 服务端没有：浮层出现的同时后台 `syncFromServer()` 问一次，服务端若已有完整资料就悄悄收起浮层（换机 / 重装自动带回）；用户一旦动过浮层（选头像 / 输昵称）就不再收
+- 兜底：上传最多等 **6 秒**，超时或失败都提示「已保存到本机」并照常放人进游戏——弱网 / 断网不会把人困在浮层里
+- 不打扰的情况：只有带 `start/autoplay` 的调试 / 演示参数不拦，以及画面加载失败（只有重试）；**主动退出登录过的人进游戏前同样要留名**。每次进入页面最多问一次（`retry()` 后重新计）
 
 ## 3. 防重复与可靠性
 

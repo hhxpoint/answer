@@ -26,6 +26,10 @@
     <view class="top-bar">
       <view class="pill pearl-pill"><text class="p-ico">🫧</text><text>{{saveView.pearlsText}}</text></view>
       <view class="pill star-pill"><text class="s-ico">★</text><text>{{saveView.starCount}}</text></view>
+      <view class="pill pf-pill" catchtap="openProfileSheet">
+        <image wx:if="{{pfAvatar}}" class="pf-pill-ava" src="{{pfAvatar}}" mode="aspectFill"></image>
+        <text class="pf-pill-txt">{{pfNick || '名片'}}</text>
+      </view>
       <view class="spacer"></view>
       <view class="pill icon-pill" catchtap="btnMute">{{saveView.muted ? '🔇' : '🔊'}}</view>
     </view>
@@ -437,9 +441,12 @@
         <view class="rank-tab {{rankTab === 'local' ? 'on' : ''}}" data-tab="local" catchtap="onRankTab">本地纪录</view>
       </view>
 
-      <view class="rank-me-bar" hidden="{{!(rankTab === 'global' && rankMeText)}}">
-        <text class="rm-label">我的战绩</text>
-        <text class="rm-val">{{rankMeText}}</text>
+      <view class="rank-me-bar" hidden="{{rankTab !== 'global'}}">
+        <view class="rm-left">
+          <text class="rm-label">我的名片</text>
+          <text class="rm-val">{{pfNick ? pfNick + ' · ' : ''}}{{rankMeText || '上榜后显示名次'}}</text>
+        </view>
+        <text class="rm-edit" catchtap="openProfileSheet">{{pfNick ? '修改' : '填名片'}}</text>
       </view>
 
       <scroll-view scroll-y class="rank-scroll">
@@ -486,4 +493,18 @@
       </scroll-view>
     </view>
   </view>
+
+  <profile-sheet
+    id="pfSheet"
+    open="{{pfOpen}}"
+    theme="ocean"
+    eyebrow="蟹 蟹 你"
+    title="领一张海岸名片"
+    subtitle="填一次就行：一路向晚、个人中心和里程榜自动同步"
+    save-text="保存名片"
+    skip-text="先直接玩，不填"
+    bind:openchange="onPfSheetOpenChange"
+    bind:close="onPfSheetClose"
+    bind:saved="onPfSheetSaved"
+  />
 </view>

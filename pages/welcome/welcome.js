@@ -1,88 +1,64 @@
-const gp = require('../../utils/global-profile.js');
 const guard = require('../../utils/profile-guard.js');
 
 Page({
   data: {
-    avatarUrl: '',
-    nickName: '',
     from: '',
-    saving: false,
-    tip: ''
+    pfOpen: true,
   },
 
   onLoad(options) {
-    const from = (options && options.from) ? decodeURIComponent(options.from) : guard.takeFrom();
-    const p = gp.getLocalProfile() || {};
-    this.setData({
-      from: from || '/pages/index/index',
-      avatarUrl: p.avatarUrl || '',
-      nickName: p.nickName || ''
-    });
+    let from = '';
+    try { from = options && options.from ? decodeURIComponent(options.from) : ''; } catch (e) { from = (options && options.from) || ''; }
+    if (!from || from.indexOf('/') !== 0 || from.indexOf('/pages/welcome') === 0) from = guard.takeFrom();
+    if (!from || from.indexOf('/pages/welcome') === 0) from = '/pages/index/index';
+    this.setData({ from, pfOpen: true });
   },
 
-  onChooseAvatar(e) {
-    const url = e && e.detail && e.detail.avatarUrl;
-    if (!url) return;
-    this.setData({ avatarUrl: url, tip: '' });
+  onUnload() {
+    guard.clearFrom();
   },
 
-  onNick(e) {
-    this.setData({ nickName: (e.detail.value || '').trim(), tip: '' });
+  onSheetClose() {
+    this.leave();
   },
 
-  save() {
-    const avatarUrl = this.data.avatarUrl || '/assets/default-avatar.png';
-    const nickName = String(this.data.nickName || '').trim();
-    if (!nickName) {
-      this.setData({ tip: '请填写昵称' });
-      return;
-    }
-    if (this.data.saving) return;
-    this.setData({ saving: true, tip: '' });
+  onSheetSaved() {
+    try { wx.showToast({ title: '已保存，全网通用', icon: 'none' }); } catch (e) {}
+    this.leave();
+  },
 
-    const that = this;
-    const old = wx.getStorageSync('userProfile') || {};
-    const firstAt = Number(wx.getStorageSync('userFirstRegisterAt')) || Number(old.createdAt) || Date.now();
-    try { wx.setStorageSync('userFirstRegisterAt', firstAt); } catch (e) {}
-
-    const profile = Object.assign({}, old, {
-      userId: old.userId || '',
-      nickName: nickName,
-      avatarUrl: avatarUrl,
-      createdAt: firstAt,
-      updatedAt: Date.now()
-    });
-    try { wx.setStorageSync('userProfile', profile); } catch (e) {}
-
-    gp.markLoggedIn();
-    gp.markDirty();
-
-    function leave() {
-      guard.clearFrom();
-      const from = that.data.from || '/pages/index/index';
+  leave() {
+    if (this._left) return;
+    this._left = true;
+    const from = this.data.from || '/pages/index/index';
+    guard.clearFrom();
+    let finished = false;
+    const fallbackTimer = setTimeout(() => {
+      if (finished) return;
+      finished = true;
       wx.reLaunch({
-        url: from,
-        fail: function () { wx.reLaunch({ url: '/pages/index/index' }); }
+        url: '/pages/index/index',
+        fail: () => wx.switchTab({ url: '/pages/index/index' }),
       });
-    }
-
-    gp.pushLocalProfile(profile)
-      .then(function (latest) {
-        if (latest && latest.avatarUrl) {
-          const cur = wx.getStorageSync('userProfile') || {};
-          if (String(cur.avatarUrl || '').indexOf('http') !== 0) {
-            cur.avatarUrl = latest.avatarUrl;
-            try { wx.setStorageSync('userProfile', cur); } catch (e) {}
-          }
-        }
-        that.setData({ saving: false });
-        wx.showToast({ title: '已保存', icon: 'success' });
-        setTimeout(leave, 320);
-      })
-      .catch(function () {
-        that.setData({ saving: false });
-        wx.showToast({ title: '已保存到本机', icon: 'none' });
-        setTimeout(leave, 320);
-      });
-  }
+    }, 1800);
+    const done = () => { finished = true; clearTimeout(fallbackTimer); };
+    wx.reLaunch({
+      url: from,
+      success: done,
+      fail: () => {
+        clearTimeout(fallbackTimer);
+        if (finished) return;
+        finished = true;
+        wx.switchTab({
+          url: from,
+          fail: () => {
+            wx.reLaunch({
+              url: '/pages/index/index',
+              fail: () => wx.switchTab({ url: '/pages/index/index' }),
+            });
+          },
+        });
+      },
+    });
+  },
 });

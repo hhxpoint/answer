@@ -8,6 +8,23 @@
 
 ---
 
+## 1.66.0 · 2026-12-30 · 小火苗提审包下线 + 全局头像昵称软登录与跨页即时同步
+
+| 项目 | 内容 |
+|---|---|
+| 类型 | 合规下线（仅提审包）+ 统一资料组件 + 数据备份 |
+| 小火苗下线范围 | 仅从 `app.json` `subPackages` 移除 `packageCouple`（15 页）、`project.config.json` `packOptions.ignore` 忽略 `packageCouple` 与 `backups`、首页入口按 `COUPLE_SOCIAL_ENABLED`（`false`）隐藏；**源码不删、`couple.service` 不停、线上数据库不动** |
+| 一键恢复 | `node tools/couple-offline.js on`（页面清单存于 `tools/couple-offline-pages.json`） |
+| 数据备份 | AES-256 加密备份入公开仓 `backups/couple-offline-20261230-213645/`（10 张表全量行 JSON + SQLite 在线一致性快照 + 34 个媒体文件）；密码仅存本地 `_live/.secrets/`；服务器与本地另有明文副本；恢复演练 PASS |
+| 统一资料组件 | 新增主包组件 `components/profile-sheet/`（主题 `warm`/`ocean`/`light`），接入一路向晚、蟹蟹你、个人中心、首页与欢迎页；保存即本地生效、立即关闭、后台推送；均可跳过/右上角关闭，绝不锁人 |
+| 跨页同步与防丢修复 | `utils/global-profile.js` 新增 `subscribe` 广播与 `saveProfile`；修复 `http://tmp` 微信临时头像未转 base64 上传 bug；串行推送队列 + 本地编辑代数保护防在途旧响应覆盖新昵称；同域头像精确比对避免误覆盖 |
+| 软守卫 | `utils/profile-guard.js` `guard()` 恒返回 `false`，不再跳 `welcome` 拦截；`/pages/welcome/welcome` 改为内嵌统一组件 + 多重返回兜底 |
+| 关键文件 | `components/profile-sheet/*`、`utils/global-profile.js`、`utils/profile-guard.js`、`utils/feature-flags.js`、`tools/couple-offline.js`、`pages/{index,user,welcome}/*`、`packageDusk/pages/play/*`、`packageCrab/pages/play/*` |
+| 验证 | `tests/profile-guard.test.js`、`tests/dusk-profile-gate.test.js`（重写为软门禁契约）、`tests/global-profile-sync.test.js`（新增）全部通过；`tests/crab-play.test.js` 11/11 通过 |
+| 详细记录 | [ops/couple-offline-2026-12-30.md](ops/couple-offline-2026-12-30.md)、[global-profile.md](global-profile.md)、`backups/couple-offline-20261230-213645/README.md` |
+
+---
+
 ## 开发环境维护（2026-12-13）
 
 | 项目 | 内容 |

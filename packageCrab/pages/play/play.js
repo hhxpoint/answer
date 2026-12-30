@@ -1,6 +1,7 @@
 'use strict';
 
 const rankApi = require('../../../utils/crab-rank.js');
+const gp = require('../../../utils/global-profile.js');
 
 const GL_ATTRS = {
   alpha: true, depth: true, stencil: false, antialias: true,
@@ -92,6 +93,9 @@ Page({
     rankTotal: 0,
     rankHint: '',
     localRuns: [],
+    pfOpen: false,
+    pfAvatar: '',
+    pfNick: '',
   },
 
   onLoad(options) {
@@ -120,6 +124,19 @@ Page({
     this._topMe = null;
     this._rankWarmAt = 0;
     this._localRaw = [];
+    this._profileLoopPaused = false;
+    this._pausedRafFn = null;
+    this._pfTitleChecked = false;
+    this._pfTimers = [];
+    const p0 = gp.getLocalProfile() || {};
+    this.setData({ pfAvatar: p0.avatarUrl || '', pfNick: p0.nickName || '' });
+    this._gpOff = gp.subscribe((p) => {
+      if (this._unloaded) return;
+      const cur = p || gp.getLocalProfile() || {};
+      if ((cur.avatarUrl || '') !== this.data.pfAvatar || (cur.nickName || '') !== this.data.pfNick) {
+        this.setData({ pfAvatar: cur.avatarUrl || '', pfNick: cur.nickName || '' });
+      }
+    });
   },
 
   onReady() {
@@ -131,6 +148,14 @@ Page({
 
   onShow() {
     this._hidden = false;
+    const p = gp.getLocalProfile() || {};
+    if ((p.avatarUrl || '') !== this.data.pfAvatar || (p.nickName || '') !== this.data.pfNick) {
+      this.setData({ pfAvatar: p.avatarUrl || '', pfNick: p.nickName || '' });
+    }
+    if (this.data.pfOpen) {
+      this.setData({ pfOpen: false });
+      this._setProfileLoopPaused(false);
+    }
     if (this._bridge) {
       try { this._bridge.setHidden(false); } catch (e) {}
       try { if (this._game) this._game.last = performance.now(); } catch (e) {}
@@ -140,6 +165,10 @@ Page({
   onHide() {
     this._hidden = true;
     this._touchId = null;
+    if (this.data.pfOpen) {
+      this.setData({ pfOpen: false });
+      this._setProfileLoopPaused(false);
+    }
     if (this._bridge) {
       try { this._bridge.setHidden(true); } catch (e) {}
     }
@@ -148,6 +177,11 @@ Page({
   onUnload() {
     this._unloaded = true;
     this._pageGen++;
+    if (typeof this._gpOff === 'function') { try { this._gpOff(); } catch (e) {} this._gpOff = null; }
+    (this._pfTimers || []).forEach(t => clearTimeout(t));
+    this._pfTimers = [];
+    this._profileLoopPaused = false;
+    this._pausedRafFn = null;
     this._rankSubmitSeq = (this._rankSubmitSeq || 0) + 1;
     this._rankFetchSeq = (this._rankFetchSeq || 0) + 1;
     this._teardownRuntime();
@@ -316,6 +350,7 @@ Page({
   // ---------------------------------------------------------------- RAF 驱动与看门狗
   _raf(fn) {
     if (this._unloaded) return 0;
+    if (this._profileLoopPaused) { this._pausedRafFn = fn; return 0; }
     const key = ++this._seq;
     const task = { fn, kind: 'timer', id: 0 };
     this._tasks[key] = task;
@@ -338,6 +373,7 @@ Page({
     const task = this._tasks[key];
     delete this._tasks[key];
     if (!task || this._unloaded) return;
+    if (this._profileLoopPaused) { this._pausedRafFn = task.fn; return; }
     this._rafCount++;
     try { task.fn(now); } catch (err) { console.error('[crab] frame err', err); }
   },
@@ -353,7 +389,7 @@ Page({
   },
 
   _watchdog() {
-    if (this._unloaded || this._hidden) return;
+    if (this._unloaded || this._hidden || this._profileLoopPaused) return;
     if (this._driver !== 'canvas') return;
     const now = Date.now();
     if (this._rafCount === this._wdLastCount && now - this._wdLastAt > 2500) {
@@ -419,6 +455,14 @@ Page({
       patch = Object.assign({}, patch, { rankHint: '' });
     }
     try { this.setData(patch); } catch (e) {}
+    if (patch.screen === 'title' && !this._pfTitleChecked) {
+      this._pfTitleChecked = true;
+      const gen = this._pageGen;
+      setTimeout(() => {
+        if (this._unloaded || gen !== this._pageGen) return;
+        this._maybePromptCrabProfile();
+      }, 700);
+    }
     if (patch.screen === 'over' && patch.over && patch.over.isEndless) {
       if (this._overSeqDone !== (this._runSeq || 0)) {
         this._overSeqDone = this._runSeq || 0;
@@ -613,7 +657,7 @@ Page({
 
   // ---------------------------------------------------------------- 触摸手势转发
   onTouchStart(e) {
-    if (this.data.screen !== 'run' || !this._bridge) return;
+    if (this.data.pfOpen || this._profileLoopPaused || this.data.screen !== 'run' || !this._bridge) return;
     const t = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]);
     if (!t) return;
     this._touchId = t.identifier !== undefined ? t.identifier : 0;
@@ -621,7 +665,7 @@ Page({
   },
 
   onTouchMove(e) {
-    if (this.data.screen !== 'run' || !this._bridge || this._touchId === null) return;
+    if (this.data.pfOpen || this._profileLoopPaused || this.data.screen !== 'run' || !this._bridge || this._touchId === null) return;
     const list = e.changedTouches || e.touches || [];
     for (let i = 0; i < list.length; i++) {
       const t = list[i], id = t.identifier !== undefined ? t.identifier : 0;
@@ -645,6 +689,66 @@ Page({
 
   // ---------------------------------------------------------------- 面板按钮
   btnStart() { this._uiCall('click'); this._uiCall('start'); },
+  // ---------------------------------------------------------------- 全局头像昵称（可跳过，填一次全局同步）
+  openProfileSheet() {
+    this._uiCall('click');
+    if (this.data.pfOpen) return;
+    this.setData({ pfOpen: true });
+    this._setProfileLoopPaused(true);
+  },
+
+  onPfSheetOpenChange(e) {
+    const open = !!(e && e.detail && e.detail.open);
+    if (!open && this.data.pfOpen) this.setData({ pfOpen: false });
+    this._setProfileLoopPaused(open);
+  },
+
+  onPfSheetClose() {
+    if (this.data.pfOpen) this.setData({ pfOpen: false });
+    this._setProfileLoopPaused(false);
+    this._afterProfileSaved(false);
+  },
+
+  onPfSheetSaved() {
+    if (this.data.pfOpen) this.setData({ pfOpen: false });
+    this._setProfileLoopPaused(false);
+    this._afterProfileSaved(true);
+  },
+
+  _afterProfileSaved(changed) {
+    try { rankApi.ensureIdentity(); } catch (e) {}
+    if (changed && this.data.rankTab === 'global') {
+      this._loadGlobalRank();
+      (this._pfTimers || []).push(setTimeout(() => {
+        if (!this._unloaded && this.data.rankShow && this.data.rankTab === 'global') this._loadGlobalRank();
+      }, 2500));
+    }
+  },
+
+  _maybePromptCrabProfile() {
+    try {
+      const local = gp.getLocalProfile();
+      if (gp.isComplete(local)) {
+        try { rankApi.ensureIdentity(); } catch (e) {}
+        return;
+      }
+      if (this.data.pfOpen || this._unloaded || this._hidden) return;
+      this.setData({ pfOpen: true });
+      this._setProfileLoopPaused(true);
+    } catch (e) {}
+  },
+
+  _setProfileLoopPaused(pausing) {
+    this._profileLoopPaused = !!pausing;
+    if (pausing) return;
+    const held = this._pausedRafFn;
+    this._pausedRafFn = null;
+    this._wdLastAt = Date.now();
+    this._wdLastCount = this._rafCount;
+    try { if (this._game) this._game.last = performance.now(); } catch (e) {}
+    if (held && !this._unloaded) this._raf(held);
+  },
+
   btnEndless() { this.setData({ rankShow: false }); this._uiCall('click'); this._uiCall('endless'); },
   btnPlayCoast(e) {
     const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
