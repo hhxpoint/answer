@@ -404,6 +404,7 @@ Page({
   btnAgain() { this._uiCall('again'); },
   btnHome() {
     if (this.data.screen === 'over' && this.data.over && this.data.over.hasStage) this._uiCall('map');
+    else if (this.data.screen === 'win' && this.data.win && this.data.win.hasStage) this._uiCall('map');
     else this._uiCall('home');
   },
   btnNext() { this._uiCall('next'); },

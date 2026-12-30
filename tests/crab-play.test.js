@@ -110,6 +110,8 @@ check('win/over 文案简体且符合 11-1 / 11-5 规则', () => {
   assert.strictEqual(last().win.title, '上岸了！');
   assert.strictEqual(last().win.nextLabel, '11-2');
   assert.deepStrictEqual(last().win.starsArr, [true, false, false]);
+  assert.strictEqual(last().win.homeLabel, '关卡地图');
+  assert.strictEqual(last().win.hasStage, true);
   ui.win({ score: 9000, best: 8000, isBest: false, pearls: 66, topMult: 4, near: 5, dist: 1200, stage: st('11-5'), stars: [true, true, true], old: [false, false, false], next: null, prize: 270, chests: [] });
   assert.strictEqual(last().win.title, '蟹蟹你！');
   assert.strictEqual(last().win.nextLabel, '回标题');
@@ -130,6 +132,7 @@ check('地图 xx 关不受 open 进度锁，go 直接播 11-x，playBtnLabel 就
   assert.strictEqual(patch.mapView.nodes.length, 5);
   assert.ok(patch.mapView.nodes.every(n => !n.shut && n.xx));
   assert.strictEqual(patch.mapView.curCh, 10);
+  assert.strictEqual(patch.mapView.curChAnchor, 'chap-10');
   assert.ok(patch.mapView.detail.id.indexOf('11-') === 0);
   ui.pick(54, true, true); // 11-5
   const p2 = {};
@@ -249,12 +252,17 @@ check('onLoad 参数过滤、按钮回调映射与手势转发', () => {
   p.btnHome();
   p.data.over = { hasStage: false };
   p.btnHome();
+  p.data.screen = 'win';
+  p.data.win = { hasStage: true };
+  p.btnHome();
+  p.data.win = { hasStage: false };
+  p.btnHome();
   p.onShopItem({ currentTarget: { dataset: { kind: 'shell', key: 'conch' } } });
   assert.ok(uiCalls.some(c => c[0] === 'start'));
   assert.ok(uiCalls.some(c => c[0] === 'play' && c[1] === '11-3'));
   assert.ok(uiCalls.some(c => c[0] === 'mute' && c[1] === true));
-  assert.strictEqual(uiCalls.filter(c => c[0] === 'map').length, 1, 'over with stage goes map');
-  assert.strictEqual(uiCalls.filter(c => c[0] === 'home').length, 2, 'title / over without stage go home');
+  assert.strictEqual(uiCalls.filter(c => c[0] === 'map').length, 2, 'over/win with stage goes map');
+  assert.strictEqual(uiCalls.filter(c => c[0] === 'home').length, 3, 'title / over / win without stage go home');
 
   const ptrCalls = [];
   p.data.screen = 'title';
