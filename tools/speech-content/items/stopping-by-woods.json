@@ -1,0 +1,111 @@
+{
+  "id": "stopping-by-woods",
+  "title": "Stopping by Woods on a Snowy Evening · 雪夜林畔小驻",
+  "author": "Robert Frost",
+  "category": "poem",
+  "categoryLabel": "经典诗歌",
+  "level": "进阶 · 经典诗歌朗读",
+  "order": 2,
+  "summary": "Robert Frost 经典名篇的清晰英文朗读：语速从容、停顿讲究，非常适合模仿美式抑扬节奏与呼吸停顿。",
+  "rawFile": "stopping-by-woods.mp3",
+  "downloadUrl": "https://archive.org/download/stopping_by_woods_1901.poem_librivox/snowyevening_frost_vb_128kb.mp3",
+  "sourceNote": "LibriVox 公版朗读（Reader: vb）· Robert Frost 经典名篇",
+  "sourcePage": "https://archive.org/details/robert-frost-reads-stopping-by-woods-on-a-snowy-evening",
+  "notes": [
+    "弗罗斯特本人朗读速度偏慢（约 110–130 词/分），句与句之间留有雪夜般的空白，不要赶。",
+    "重点练辅音连缀：woods 的 /dz/、darkest 的 /kst/、sound's 的 /dz/，口腔到位但不额外加元音。",
+    "最后两行重复句故意放慢、放轻，读出余韵，而不是机械重复同一个音量。"
+  ],
+  "checks": [
+    "句尾 -s 词尾辅音（woods, promises, miles）清晰不吃字",
+    "辅音连缀（darkest /kst/）中间没有乱加‘呃’音",
+    "句间停顿从容，没有赶着往下念",
+    "末两行重复句的音量与节奏处理自然"
+  ],
+  "lines": [
+    {
+      "text": "Whose woods these are I think I know.",
+      "zh": "这是谁的树林，我想我知道。",
+      "tip": "Whose woods 中 /z/ 滑向 /w/；these are 连读；woods 结尾 /dz/ 舌尖抵上齿龈后出声。"
+    },
+    {
+      "text": "His house is in the village though;",
+      "zh": "不过他的房子在村子里；",
+      "tip": "house is in 三个词连成一串 /haʊ zɪ zɪn/；though 词尾 th 发浊音 /ð/ 轻收。"
+    },
+    {
+      "text": "He will not see me stopping here",
+      "zh": "他不会看见我在此停驻",
+      "tip": "will not 中 l 舌尖抵住上齿龈；not 词尾 t 可做喉塞音 /ʔ/ 轻收，不要读成明显的 tuh。"
+    },
+    {
+      "text": "To watch his woods fill up with snow.",
+      "zh": "看他的树林渐渐积满白雪。",
+      "tip": "watch 的 tch 发 /tʃ/ 不加元音；fill up 连读 /fɪ lʌp/，snow 的 /sn/ 鼻音清晰。"
+    },
+    {
+      "text": "My little horse must think it queer",
+      "zh": "我的小马一定觉得奇怪",
+      "tip": "little 美式读音 /ˈlɪɾəl/ 用轻弹音 t 配卷舌 l；queer 双元音 /kwɪə(r)/ 滑动充分。"
+    },
+    {
+      "text": "To stop without a farmhouse near",
+      "zh": "停在四周没有农舍的地方，",
+      "tip": "without 中 th 轻咬舌尖 /θ/；farmhouse 中 r 弱化、重音在 farm-。"
+    },
+    {
+      "text": "Between the woods and frozen lake",
+      "zh": "在树林与结冰的湖面之间",
+      "tip": "between 重音在第二音节；frozen 读 /ˈfrəʊzn̩/ 鼻音自成音节，不要读成 fro-zen 两个重元音。"
+    },
+    {
+      "text": "The darkest evening of the year.",
+      "zh": "那是一年里最黑暗的夜晚。",
+      "tip": "darkest 辅音连缀 /kst/ 要干净紧凑（k 蓄气不爆破、紧接 s 再收 t）；of the 弱读。"
+    },
+    {
+      "text": "He gives his harness bells a shake",
+      "zh": "他抖了抖身上的铃铛",
+      "tip": "gives his 中 s 与 h 连读 /ɡɪv zɪz/（his 的 h 在句中弱掉）；harness 重音在前。"
+    },
+    {
+      "text": "To ask if there is some mistake.",
+      "zh": "像是在问是不是走错了路。",
+      "tip": "ask 词尾 /sk/ 清晰，不要读成‘阿斯克’加出 e 音；mistake 重音在第二音节。"
+    },
+    {
+      "text": "The only other sound's the sweep",
+      "zh": "唯一的声响，是轻拂的",
+      "tip": "other 中 th 发浊音 /ð/；sound's 结尾 /dz/ 轻收；sweep 重读拉长 /iː/。"
+    },
+    {
+      "text": "Of easy wind and downy flake.",
+      "zh": "微风与柔软的雪花。",
+      "tip": "easy 开头元音干净；downy 读 /ˈdaʊni/；flake 词尾 /k/ 轻收。"
+    },
+    {
+      "text": "The woods are lovely, dark and deep,",
+      "zh": "树林可爱，幽暗而深邃，",
+      "tip": "lovely, dark and deep 三个形容词层层加重（重音递进），and 弱读 /ən/。"
+    },
+    {
+      "text": "But I have promises to keep,",
+      "zh": "但我还有诺言要信守，",
+      "tip": "have promises 中 promises 重音在 prom-，词尾 ses 读 /sɪz/ 轻快。"
+    },
+    {
+      "text": "And miles to go before I sleep,",
+      "zh": "入睡前还有长路要走，",
+      "tip": "miles 结尾 /lz/ 音清晰；to go 中 to 弱读 /tə/；before 重音在 fore-。"
+    },
+    {
+      "text": "And miles to go before I sleep.",
+      "zh": "入睡前还有长路要走。",
+      "tip": "重复句要比上一句更慢更轻，sleep 后留白再结束，听原声的收尾处理。"
+    }
+  ],
+  "windowHint": [
+    9.22,
+    64.45
+  ]
+}

@@ -1,0 +1,156 @@
+{
+  "id": "gettysburg",
+  "title": "The Gettysburg Address · 葛底斯堡演说",
+  "author": "Abraham Lincoln",
+  "category": "speech",
+  "categoryLabel": "经典演讲",
+  "level": "进阶 · 演讲重音与气势",
+  "order": 3,
+  "summary": "英语世界最著名的短篇演讲，短句铿锵、三段排比，是练公开表达重音和排比节奏的经典文本。",
+  "rawFile": "gettysburg.mp3",
+  "downloadUrl": "https://archive.org/download/gettysburg_address4_librivox/lincoln_gettysburg_address.mp3",
+  "sourceNote": "LibriVox 公版朗读（标准 Bliss 文本）",
+  "sourcePage": "https://archive.org/details/gettysburg_address4_librivox",
+  "notes": [
+    "长句按意义群（thought groups）断开，不要在单个词后随意停顿；本页已按演讲意群切好小段供跟读。",
+    "排比结构（we can not dedicate / we can not consecrate / we can not hallow）三个动词逐级加强重音。",
+    "尾句 government of the people, by the people, for the people 中三个介词短语节奏要均匀对称。"
+  ],
+  "checks": [
+    "意群停顿清晰，长句没有读散架",
+    "排比动词（dedicate/consecrate/hallow）重音突出且递进",
+    "名词性长词 proposition / consecrate 音节清晰不含糊",
+    "尾句三个 of/by/for the people 节奏均匀有力"
+  ],
+  "lines": [
+    {
+      "text": "Four score and seven years ago our fathers brought forth on this continent,",
+      "zh": "八十七年前，我们的先辈在这片大陆上建立了一个新的国家，",
+      "tip": "score and seven 中 d 与 s 连读轻收；continent 重音在第一音节 /ˈkɒntɪnənt/。"
+    },
+    {
+      "text": "a new nation, conceived in Liberty, and dedicated to the proposition",
+      "zh": "这个国家孕育于自由之中，并献身于一个理念，",
+      "tip": "conceived 重音在 ceived；proposition 四音节重音在 posi- /ˌprɒpəˈzɪʃən/，尾音 /ʃən/ 不要拖重。"
+    },
+    {
+      "text": "that all men are created equal.",
+      "zh": "即人人生而平等。",
+      "tip": "created 美式发音尾音 ed 只发 /ɪd/（因为 t 前音不是 /t/ 或 /d/？注意 created 以 t 结尾所以 ed 读 /ɪd/！读 /kriˈeɪtɪd/）。"
+    },
+    {
+      "text": "Now we are engaged in a great civil war,",
+      "zh": "如今我们正投身于一场伟大的内战，",
+      "tip": "engaged 重音在 gaged /ɪnˈɡeɪdʒd/；civil 第二音节弱读 /ˈsɪvəl/。"
+    },
+    {
+      "text": "testing whether that nation, or any nation so conceived and so dedicated,",
+      "zh": "以检验那个国家，或任何如此孕育如此奉献的国家，",
+      "tip": "whether 的 th 读浊音 /ð/；so conceived and so dedicated 中 so 两次重复稍加重读形成对照。"
+    },
+    {
+      "text": "can long endure.",
+      "zh": "能否长久地存续下去。",
+      "tip": "can 弱读 /kən/，把重音和力量留给 long endure；endure 结尾 r 美音可轻卷舌。"
+    },
+    {
+      "text": "We are met on a great battle-field of that war.",
+      "zh": "我们相聚在这场战争的伟大战场上。",
+      "tip": "battle-field 复合词重音在 battle；are met on a 连读轻快带过。"
+    },
+    {
+      "text": "We have come to dedicate a portion of that field,",
+      "zh": "来为这片土地上的一块土地举行奉献仪式，",
+      "tip": "have come to 中 to 弱读 /tə/；dedicate 重音第一音节 /ˈdedɪkeɪt/；portion 读 /ˈpɔːʃən/。"
+    },
+    {
+      "text": "as a final resting place for those who here gave their lives",
+      "zh": "献给那些为了国家生存而献出生命的人，作为他们最后的安息之所，",
+      "tip": "final resting place 三个实词重音清楚；their lives 中 lives 读 /laɪvz/（复数名词双元音）。"
+    },
+    {
+      "text": "that that nation might live.",
+      "zh": "使那个国家能够继续生存。",
+      "tip": "两个 that 连用时第一个稍轻、第二个 that nation 清晰衔接；live（生存）读 /lɪv/ 短音。"
+    },
+    {
+      "text": "It is altogether fitting and proper that we should do this.",
+      "zh": "我们这样做，是完全恰当而合宜的。",
+      "tip": "altogether 重音在 geth- /ˌɔːltəˈɡeðə(r)/；fitting 与 proper 两个形容词对称重读。"
+    },
+    {
+      "text": "But, in a larger sense, we can not dedicate,",
+      "zh": "但是，从更深远的意义上说，我们不能奉献，",
+      "tip": "larger sense 重音落在 sense；we CAN not dedicate 中 can not 作为整体强调时读清楚 not。"
+    },
+    {
+      "text": "we can not consecrate, we can not hallow — this ground.",
+      "zh": "不能圣化，不能神化——这片土地。",
+      "tip": "排比三连：consecrate /ˈkɒnsɪkreɪt/ 重音第一音节，hallow /ˈhæləʊ/；this ground 重读 ground 收束有力。"
+    },
+    {
+      "text": "The brave men, living and dead, who struggled here,",
+      "zh": "那些曾经在这里奋斗的勇士，无论生死，",
+      "tip": "brave men 连读，struggled 双音节 /ˈstrʌɡəld/ 中 gg 发音到位。"
+    },
+    {
+      "text": "have consecrated it, far above our poor power to add or detract.",
+      "zh": "早已使这片土地神圣无比，远非我们微薄之力所能增减。",
+      "tip": "consecrated 结尾 ed 发 /ɪd/（因以 t 结尾）；detract 重音在第二音节 /dɪˈtrækt/。"
+    },
+    {
+      "text": "The world will little note, nor long remember what we say here,",
+      "zh": "世人不会太注意，也不会长久记住我们在这里说了什么，",
+      "tip": "little note 形成对比重音；what we say here 语速可稍缓。"
+    },
+    {
+      "text": "but it can never forget what they did here.",
+      "zh": "但绝不会忘记他们在这里所做的一切。",
+      "tip": "never forget 两个实词对比重读；can 弱读 /kən/ 突出 never。"
+    },
+    {
+      "text": "It is for us the living, rather, to be dedicated here",
+      "zh": "对我们这些活着的人来说，更应该在此献身于",
+      "tip": "us the living 中 living 重读；dedicated 此处形容词读 /ˈdedɪkeɪtɪd/。"
+    },
+    {
+      "text": "to the unfinished work which they who fought here have thus far so nobly advanced.",
+      "zh": "他们在这里战斗并如此崇高地推进了但尚未完成的事业。",
+      "tip": "unfinished work 中 unfinished 重音在 fin-；nobly advanced 中 advanced 重音在第二音节 /ədˈvɑːnst/。"
+    },
+    {
+      "text": "It is rather for us to be here dedicated to the great task remaining before us",
+      "zh": "我们更应在此献身于摆在我们面前的未竟伟业，",
+      "tip": "great task remaining before us 中 great 与 task 清晰重读，task 词尾 /sk/ 收干净。"
+    },
+    {
+      "text": "that from these honored dead we take increased devotion",
+      "zh": "愿我们从这些光荣的逝者身上汲取更多献身精神，",
+      "tip": "honored dead 重音在 hon- 与 dead；increased devotion 中 increased 重音第二音节，devotion 重音在 vo-。"
+    },
+    {
+      "text": "to that cause for which they gave the last full measure of devotion,",
+      "zh": "去献身于他们为之付出了全部生命的事业，",
+      "tip": "cause 长元音 /kɔːz/；last full measure 中 last 和 full 重读，full 饱满。"
+    },
+    {
+      "text": "that we here highly resolve that these dead shall not have died in vain,",
+      "zh": "我们在此下定决心：这些逝者绝不会白白牺牲，",
+      "tip": "highly resolve 重音在 high 与 solve-；vain 与 in 连读成自然意群。"
+    },
+    {
+      "text": "that this nation, under God, shall have a new birth of freedom,",
+      "zh": "愿这个国家，在上帝的护佑下，获得自由的新生，",
+      "tip": "new birth of freedom 中 birth 与 freedom 对比重读；under God 重音落在 God。"
+    },
+    {
+      "text": "and that government of the people, by the people, for the people, shall not perish from the earth.",
+      "zh": "使民有、民治、民享的政府永不从地球上消亡。",
+      "tip": "三组排比节奏严格对齐：of the people / by the people / for the people，people 重音一致；perish 重音第一音节，earth 卷舌收尾有力。"
+    }
+  ],
+  "windowHint": [
+    21.4,
+    127.25
+  ]
+}

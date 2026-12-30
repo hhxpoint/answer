@@ -1,0 +1,61 @@
+<view class="page">
+  <view class="hero">
+    <view class="hero-badge">PGC 经典原声 · 零大模型</view>
+    <view class="hero-title">英文朗读发音</view>
+    <view class="hero-sub">听经典原声 · 逐句跟读 · 原声 A/B 与波形节奏对比</view>
+    <view class="hero-meta" wx:if="{{updatedAt}}">
+      <text>内容更新：{{updatedAt}}</text>
+      <text class="hero-refresh" bindtap="onManualRefresh">立即同步</text>
+    </view>
+  </view>
+
+  <view class="privacy-note">所有跟读录音仅保存在本机，不上传服务器、不公开分享。</view>
+
+  <scroll-view scroll-x class="cat-bar" enhanced show-scrollbar="{{false}}">
+    <view class="cat-inner">
+      <view wx:for="{{categories}}" wx:key="key" class="cat-chip {{activeCategory === item.key ? 'cat-active' : ''}}" data-key="{{item.key}}" bindtap="onCategoryTap">{{item.label}}</view>
+      <view class="cat-chip fav-chip {{onlyFav ? 'cat-active' : ''}}" bindtap="onToggleOnlyFav">只看收藏</view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{syncTip}}" class="sync-tip">{{syncTip}}</view>
+
+  <view wx:if="{{loading}}" class="state-box">
+    <view class="state-title">正在加载朗读库…</view>
+  </view>
+
+  <view wx:elif="{{errorMsg}}" class="state-box">
+    <view class="state-title">{{errorMsg}}</view>
+    <button class="btn-primary" bindtap="onManualRefresh">重新加载</button>
+  </view>
+
+  <view wx:elif="{{!items.length}}" class="state-box">
+    <view class="state-title">该分类暂无篇目</view>
+    <view class="state-sub">服务端可随时上架新内容，无需更新小程序</view>
+  </view>
+
+  <view wx:else class="list">
+    <view wx:for="{{items}}" wx:key="id" class="card" data-id="{{item.id}}" bindtap="openPlayer">
+      <view class="card-top">
+        <view class="card-tags">
+          <text class="tag tag-cat">{{item.categoryLabel || '经典朗读'}}</text>
+          <text class="tag" wx:if="{{item.level}}">{{item.level}}</text>
+        </view>
+        <view class="fav-btn {{item.isFav ? 'fav-on' : ''}}" data-id="{{item.id}}" catchtap="onToggleFav">{{item.isFav ? '★' : '☆'}}</view>
+      </view>
+      <view class="card-title">{{item.title}}</view>
+      <view class="card-author">{{item.author}} · {{item.cueCount}} 句 · {{item.durationText}}</view>
+      <view class="card-summary" wx:if="{{item.summary}}">{{item.summary}}</view>
+      <view class="card-line" wx:if="{{item.firstLine}}">“{{item.firstLine}}”</view>
+      <view class="prog-row" wx:if="{{item.practicedCues > 0 || item.fullCount > 0}}">
+        <view class="prog-track"><view class="prog-fill" style="width: {{item.progressPct}}%"></view></view>
+        <text class="prog-text">已练 {{item.practicedCues}}/{{item.cueCount}} 句 · 整篇 {{item.fullCount}} 次</text>
+      </view>
+      <view class="card-actions">
+        <button class="btn-ghost" data-id="{{item.id}}" catchtap="openPlayer">听原声精讲</button>
+        <button class="btn-primary-sm" data-id="{{item.id}}" data-mode="shadow" catchtap="openPractice">逐句跟读</button>
+        <button class="btn-dark-sm" data-id="{{item.id}}" data-mode="full" catchtap="openPractice">整篇朗读</button>
+      </view>
+    </view>
+  </view>
+</view>

@@ -52,6 +52,17 @@
   <view class="exam-entry-arrow">›</view>
 </view>
 
+<!-- 英文朗读发音入口（经典原声 + 逐句跟读 + 本机录音对比） -->
+<view wx:if="{{speechEnabled}}" class="speech-entry" bindtap="goSpeech">
+  <view class="speech-entry-glow"></view>
+  <view class="speech-entry-icon">🎙️</view>
+  <view class="speech-entry-text">
+    <view class="speech-entry-title">英文朗读发音</view>
+    <view class="speech-entry-sub">经典原声 · 逐句精听跟读 · 发音要点与节奏对比</view>
+  </view>
+  <view class="speech-entry-arrow">›</view>
+</view>
+
 <!-- 一路向晚（休闲跑酷 · three.js WebGL，独立分包） -->
 <view class="dusk-entry" bindtap="goDusk">
   <view class="dusk-entry-glow"></view>

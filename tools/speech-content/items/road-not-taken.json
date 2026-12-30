@@ -1,0 +1,131 @@
+{
+  "id": "road-not-taken",
+  "title": "The Road Not Taken · 未选择的路",
+  "author": "Robert Frost",
+  "category": "poem",
+  "categoryLabel": "经典诗歌",
+  "level": "入门 · 叙事语调与停顿",
+  "order": 4,
+  "summary": "英语课堂最常朗读的诗之一，叙事语气亲切自然，适合练意群停顿和尾韵（wood/both/... 与 -aim/-ame 韵脚）。",
+  "rawFile": "road-not-taken-solo.mp3",
+  "downloadUrl": "https://www.archive.org/download/short_poetry_112_1210_librivox/spc112_roadnottaken_frost_rds.mp3",
+  "sourceNote": "LibriVox 公版朗读 · 单人诗歌集版",
+  "sourcePage": "https://librivox.org/short-poetry-collection-112-by-various/",
+  "notes": [
+    "这首诗押交错韵（ABAAB），注意每节第1、3、4行与第2、5行的韵脚差异，但韵脚单词要自然说出不要刻意喊韵。",
+    "行末标点决定停顿长短：逗号微停、分号稍停、句号充分停；第18行破折号 I— 后要有明显的思考停顿再接下一行。",
+    "traveler / traveled 中的 r 与双写 l：美式发音 traveler /ˈtrævələr/，traveled /ˈtrævəld/。"
+  ],
+  "checks": [
+    "根据标点区分逗号、分号与句号的停顿时长",
+    "多音节词（traveler, undergrowth, difference）重音位置准确",
+    "尾韵词发音饱满清晰，没有吞掉结尾辅音",
+    "第18–20行转折语气自然，破折号处有思考停顿"
+  ],
+  "lines": [
+    {
+      "text": "Two roads diverged in a yellow wood,",
+      "zh": "两条路在黄树林中分岔，",
+      "tip": "roads 结尾 /dz/ 清晰；diverged 重音第二音节 /daɪˈvɜːdʒd/；yellow 读 /ˈjeləʊ/ 不要读成‘也楼’。"
+    },
+    {
+      "text": "And sorry I could not travel both",
+      "zh": "可惜我不能两条都走，",
+      "tip": "sorry 美音 /ˈsɒri/ 后 o 偏 /ɑː/ 开口；could not 中 could 弱读 /kʊd/，not 轻收 t。"
+    },
+    {
+      "text": "And be one traveler, long I stood",
+      "zh": "身为一个旅人，我久久伫立",
+      "tip": "traveler 三音节重音第一音节；long I stood 中 long 鼻音 /ŋ/ 到位。"
+    },
+    {
+      "text": "And looked down one as far as I could",
+      "zh": "久久凝望其中一条望不到尽头，",
+      "tip": "looked down 中 k 蓄气不爆开直接接 d；as far as 中 as 弱读 /əz/。"
+    },
+    {
+      "text": "To where it bent in the undergrowth;",
+      "zh": "直到它拐进灌木深处；",
+      "tip": "undergrowth 重音在 un- /ˈʌndəɡrəʊθ/，th 词尾清音 /θ/；分号后停顿比逗号略长。"
+    },
+    {
+      "text": "Then took the other, as just as fair,",
+      "zh": "然后选了另一条，同样美好，",
+      "tip": "Then took 中 n 与 t 舌尖不离开齿龈直接连过去；fair 双元音滑动清楚。"
+    },
+    {
+      "text": "And having perhaps the better claim,",
+      "zh": "或许它看起来更有理由被选中，",
+      "tip": "perhaps 重音第二音节 /pəˈhæps/ 词尾 ps 紧凑；claim 词尾双元音 /eɪ/ 饱满。"
+    },
+    {
+      "text": "Because it was grassy and wanted wear;",
+      "zh": "因为它长满青草，少有人踩；",
+      "tip": "Because 重音在 cause-；grassy 重音在 grass-；wanted 结尾 ed 读 /ɪd/ /ˈwɒntɪd/。"
+    },
+    {
+      "text": "Though as for that the passing there",
+      "zh": "虽然就那经过来看，",
+      "tip": "Though 开头 th 浊音 /ð/；as for that 三个虚词连读轻快弱化。"
+    },
+    {
+      "text": "Had worn them really about the same,",
+      "zh": "两条路其实磨损得差不多一样，",
+      "tip": "worn 单音节元音 /ɔː/ 饱满；really 读 /ˈrɪəli/ 两音节不要读成 re-al-ly 三个重音；same 收尾 m 闭嘴鼻音。"
+    },
+    {
+      "text": "And both that morning equally lay",
+      "zh": "那天早晨两条路同样静躺",
+      "tip": "equally 三音节重音第一音节 /ˈiːkwəli/；lay 双元音 /eɪ/ 清楚。"
+    },
+    {
+      "text": "In leaves no step had trodden black.",
+      "zh": "覆在落叶上，无人踩黑。",
+      "tip": "leaves 结尾浊音 /vz/；trodden 重音第一音节，词尾 d 轻收，不要读成 trod-den 两个重拍。"
+    },
+    {
+      "text": "Oh, I kept the first for another day!",
+      "zh": "啊，我把第一条留给另一天！",
+      "tip": "kept 中 ep-t 辅音紧凑；exclamation 感叹句尾自然略降或微扬，听原声语气。"
+    },
+    {
+      "text": "Yet knowing how way leads on to way,",
+      "zh": "但我明白，路连着路会引向更远，",
+      "tip": "way leads on to way 三个 way/leads/way 重读形成回环，on to 连读 /ɒn tuː/ 自然。"
+    },
+    {
+      "text": "I doubted if I should ever come back.",
+      "zh": "我怀疑自己是否还能回来。",
+      "tip": "doubted 中 b 不发音 /ˈdaʊtɪd/（经典易错点！）；should 弱读 /ʃʊd/。"
+    },
+    {
+      "text": "I shall be telling this with a sigh",
+      "zh": "日后我定会在叹息中讲述这一切",
+      "tip": "telling 重音在 tell-；with a sigh 连成一串，sigh 是 /s/ 起头的长元音 /aɪ/。"
+    },
+    {
+      "text": "Somewhere ages and ages hence:",
+      "zh": "在未来的某个遥远时刻：",
+      "tip": "Somewhere 重音在 some-；两个 ages 中第二个 ages 略加重形成递进；冒号后稍停。"
+    },
+    {
+      "text": "Two roads diverged in a wood, and I—",
+      "zh": "两条路在林中分岔，而我——",
+      "tip": "呼应首句开头 Two roads diverged 但语气更深沉；破折号 I— 后故意留出明显停顿。"
+    },
+    {
+      "text": "I took the one less traveled by,",
+      "zh": "我选择了人迹较少的那一条，",
+      "tip": "traveled 中 e 后 d 紧接 l：/ˈtrævəld/ 不要把 l 读成独立音节；less traveled 中 less 稍重。"
+    },
+    {
+      "text": "And that has made all the difference.",
+      "zh": "而那一切从此改变了人生。",
+      "tip": "difference 三音节 /ˈdɪfrəns/（不要读成 dif-fe-rence 四个音节）；重音落在 made 与 difference，沉稳收尾。"
+    }
+  ],
+  "windowHint": [
+    13.31,
+    84.11
+  ]
+}

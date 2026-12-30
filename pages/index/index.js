@@ -1,7 +1,12 @@
+const flags = require('../../utils/feature-flags.js');
 const app = getApp();
 
 
 Page({
+  data: {
+    speechEnabled: !!flags.SPEECH_ENABLED
+  },
+
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -11,6 +16,17 @@ Page({
     wx.navigateTo({
       url: '/packageCouple/pages/spaces/spaces'
     })
+  },
+
+  // 英文朗读发音（经典原声 + 本机跟读对比，无社交 UGC）
+  goSpeech() {
+    if (!this.data.speechEnabled) return;
+    wx.navigateTo({
+      url: '/packageSpeech/pages/home/home',
+      fail: function () {
+        wx.showToast({ title: '模块加载失败，请重试', icon: 'none' });
+      }
+    });
   },
 
   // 今天吃什么（纯本地菜谱模块）

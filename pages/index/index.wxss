@@ -410,6 +410,48 @@ page[theme="dark"] {
 .dusk-entry-sub { margin-top: 6rpx; font-size: 22rpx; color: #9a7f7a; }
 .dusk-entry-arrow { position: relative; font-size: 40rpx; color: #c9a9a4; }
 
+/* ===== 英文朗读发音 入口（公考题库下方） ===== */
+.speech-entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 8rpx 40rpx 8rpx;
+  padding: 24rpx 28rpx;
+  border-radius: 32rpx;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(232, 238, 255, 0.98), rgba(238, 248, 246, 0.96));
+  border: 1rpx solid rgba(130, 156, 226, 0.75);
+  box-shadow: 0 14rpx 34rpx rgba(58, 80, 150, 0.12);
+}
+.speech-entry:active { transform: scale(0.985); }
+.speech-entry-glow {
+  position: absolute;
+  right: -40rpx;
+  top: -70rpx;
+  width: 220rpx;
+  height: 220rpx;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(120, 150, 255, 0.4), rgba(120, 150, 255, 0));
+}
+.speech-entry-icon {
+  position: relative;
+  width: 76rpx;
+  height: 76rpx;
+  margin-right: 20rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #eef2ff, #cfe8e2);
+  box-shadow: 0 8rpx 18rpx rgba(60, 85, 160, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40rpx;
+  flex-shrink: 0;
+}
+.speech-entry-text { position: relative; flex: 1; }
+.speech-entry-title { font-size: 32rpx; font-weight: 700; color: #22346b; letter-spacing: 1rpx; }
+.speech-entry-sub { margin-top: 6rpx; font-size: 22rpx; color: #64748b; }
+.speech-entry-arrow { position: relative; font-size: 40rpx; color: #94a3c7; }
+
 /* ===== 蟹蟹你 入口（紧跟一路向晚下方） ===== */
 .crab-entry {
   position: relative;

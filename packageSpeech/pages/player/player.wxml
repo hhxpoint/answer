@@ -1,0 +1,72 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="box">正在加载篇目与原声…</view>
+  <view wx:elif="{{errorMsg}}" class="box">
+    <view>{{errorMsg}}</view>
+    <button class="btn-main" bindtap="loadDetail">重试</button>
+  </view>
+
+  <block wx:elif="{{detail}}">
+    <view class="header">
+      <view class="title">{{detail.title}}</view>
+      <view class="author">{{detail.author}} · {{detail.level}} · {{detail.cues.length}} 句</view>
+      <view class="source" wx:if="{{detail.sourceNote}}">原声来源：{{detail.sourceNote}}</view>
+    </view>
+
+    <view class="panel cue-panel" wx:if="{{detail.cues[activeIdx]}}">
+      <view class="panel-label">第 {{activeIdx + 1}} 句 · 发音与连读要点</view>
+      <view class="sel-en">{{detail.cues[activeIdx].text}}</view>
+      <view class="sel-zh" wx:if="{{showZh && detail.cues[activeIdx].zh}}">{{detail.cues[activeIdx].zh}}</view>
+      <view class="sel-tip" wx:if="{{showTip && detail.cues[activeIdx].tip}}">{{detail.cues[activeIdx].tip}}</view>
+      <view class="sel-meta">约 {{detail.cues[activeIdx].syllables}} 音节 · 原声语速 {{detail.cues[activeIdx].wpm}} 词/分</view>
+    </view>
+
+    <view class="transcript-head">
+      <text class="sec-title">逐句文稿（点句跳转）</text>
+      <view class="toggles">
+        <text class="tog {{showZh ? 'tog-on' : ''}}" bindtap="onToggleZh">译文</text>
+        <text class="tog {{showTip ? 'tog-on' : ''}}" bindtap="onToggleTip">发音要点</text>
+      </view>
+    </view>
+
+    <scroll-view scroll-y class="transcript" scroll-into-view="{{scrollId}}" scroll-with-animation="{{false}}">
+      <view wx:for="{{detail.cues}}" wx:key="idx" id="cue-{{index}}" data-idx="{{index}}" bindtap="onCueTap"
+            class="cue-row {{activeIdx === index ? 'cue-active' : ''}}">
+        <view class="cue-head">
+          <text class="cue-no">{{index + 1}}</text>
+          <text class="cue-time">{{item.start}}s–{{item.end}}s</text>
+          <text class="cue-loop" data-idx="{{index}}" catchtap="onCueLoop">循环本句</text>
+        </view>
+        <view class="cue-en">{{item.text}}</view>
+        <view class="cue-zh" wx:if="{{showZh && item.zh}}">{{item.zh}}</view>
+        <view class="cue-tip" wx:if="{{showTip && item.tip}}">发音：{{item.tip}}</view>
+      </view>
+    </scroll-view>
+
+    <view wx:if="{{detail.notes && detail.notes.length}}" class="notes">
+      <view class="sec-title">全篇朗读提示</view>
+      <view class="note-line" wx:for="{{detail.notes}}" wx:key="*this">• {{item}}</view>
+    </view>
+
+    <view class="player-dock">
+      <view class="dock-progress">
+        <text class="time">{{currentText}}</text>
+        <slider class="prog-slider" min="0" max="{{duration || detail.duration}}" step="0.1" value="{{currentTime}}" activeColor="#1e2a5a" backgroundColor="#e5e7eb" block-size="18" bindchange="onSeekChange" />
+        <text class="time">{{totalText}}</text>
+      </view>
+      <view class="rate-row">
+        <text class="rate-label">语速</text>
+        <text wx:for="{{rates}}" wx:key="*this" class="rate-chip {{rate === item ? 'rate-on' : ''}}" data-rate="{{item}}" bindtap="onRateTap">{{item}}x</text>
+        <text class="loop-chip {{loopOne ? 'loop-on' : ''}}" bindtap="onToggleLoop">{{loopOne ? '单句循环中' : '顺序播放'}}</text>
+      </view>
+      <view class="dock-controls">
+        <button class="ctl-btn" bindtap="onPrevCue">上一句</button>
+        <button class="ctl-play" bindtap="togglePlay">{{playing ? '暂停' : '播放'}}</button>
+        <button class="ctl-btn" bindtap="onNextCue">下一句</button>
+      </view>
+      <view class="dock-practice">
+        <button class="btn-shadow" data-mode="shadow" bindtap="goPractice">跟读这一句</button>
+        <button class="btn-full" data-mode="full" bindtap="goPractice">整篇朗读对比</button>
+      </view>
+    </view>
+  </block>
+</view>

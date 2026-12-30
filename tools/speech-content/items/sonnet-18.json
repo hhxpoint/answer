@@ -1,0 +1,101 @@
+{
+  "id": "sonnet-18",
+  "title": "Sonnet 18 · 我能否把你比作夏天",
+  "author": "William Shakespeare",
+  "category": "poem",
+  "categoryLabel": "经典诗歌",
+  "level": "入门 · 抑扬格五音步",
+  "order": 1,
+  "summary": "莎士比亚最著名的十四行诗，节奏规整（每行约10音节），非常适合练英语节拍与轻重读。",
+  "rawFile": "sonnet-18.mp3",
+  "downloadUrl": "https://archive.org/download/sonnet_18_1604.poem_librivox/sonnet18_shakespeare_mk_128kb.mp3",
+  "sourceNote": "LibriVox 公版朗读 · 朗读人 mk",
+  "sourcePage": "https://archive.org/details/sonnet_18_1604.poem_librivox",
+  "notes": [
+    "全诗是标准的抑扬格五音步：弱-强、弱-强重复5次，手打拍子跟着读最能找到英文节奏。",
+    "虚词（the, to, of, and, in）要弱读并一带而过，把重音留给实词（lovely, summer, eternal）。",
+    "th 开头单词 thou / thy / thee 发浊音 /ð/，舌尖轻触上齿背，声带振动，不要读成 /z/。"
+  ],
+  "checks": [
+    "弱-强节拍（iambic）清楚，实词重读突出",
+    "th 浊音 /ð/ 咬舌到位，没有读成 z 或 s",
+    "句末标点处停顿与原声基本一致",
+    "虚词弱读自然，没有每个单词一样重"
+  ],
+  "lines": [
+    {
+      "text": "Shall I compare thee to a summer's day?",
+      "zh": "我怎能把你比作夏日的一天？",
+      "tip": "Shall I 连读近 /ʃə laɪ/；compare 重音在第二音节 /kəmˈpeə(r)/；thee 的 th 发浊音 /ð/。"
+    },
+    {
+      "text": "Thou art more lovely and more temperate:",
+      "zh": "你比夏天更可爱，也更温婉柔和：",
+      "tip": "Thou art 自然连读；temperate 读 /ˈtempərət/ 三音节紧凑，中间别塞入额外元音。"
+    },
+    {
+      "text": "Rough winds do shake the darling buds of May,",
+      "zh": "狂风摇撼五月娇嫩的花蕾，",
+      "tip": "Rough winds 中 /f/ 接 /w/ 要轻快过渡；darling 重音在前；句末 May 稍提声调。"
+    },
+    {
+      "text": "And summer's lease hath all too short a date:",
+      "zh": "夏日租赁的期限又太过短促：",
+      "tip": "summer's 词尾是浊音 /z/；lease 与 hath 间微停，hath 中 a 读 /æ/。"
+    },
+    {
+      "text": "Sometime too hot the eye of heaven shines,",
+      "zh": "有时上天之眼照得太酷热，",
+      "tip": "Sometime 重音在 Some-；heaven 读 /ˈhevən/ 不要读成 hea-ven 两个重元音。"
+    },
+    {
+      "text": "And often is his gold complexion dimm'd;",
+      "zh": "而它金色的容颜又常被阴云遮掩；",
+      "tip": "often 的 t 不发音 /ˈɒfən/；is his 连读弱化为 /ɪz ɪz/；dimm'd 只发一个结尾 /d/。"
+    },
+    {
+      "text": "And every fair from fair sometime declines,",
+      "zh": "一切美好事物终会脱离美好而凋零，",
+      "tip": "every 读两音节 /ˈevri/；两个 fair 对比，第二个 fair 略加重音形成呼应。"
+    },
+    {
+      "text": "By chance or nature's changing course untrimm'd;",
+      "zh": "因机遇或自然变化的轨迹而失去芳华；",
+      "tip": "nature's 读 /ˈneɪtʃəz/ 两音节；untrimm'd 结尾 /md/ 先闭双唇再收口。"
+    },
+    {
+      "text": "But thy eternal summer shall not fade",
+      "zh": "但你永恒的夏日绝不会褪色",
+      "tip": "全诗转折点 But 重读；eternal 重音在第二音节 /ɪˈtɜːnəl/；fade 结尾浊音 /d/。"
+    },
+    {
+      "text": "Nor lose possession of that fair thou owest;",
+      "zh": "也不会失去你所拥有的美；",
+      "tip": "possession 读 /pəˈzeʃən/（ss 发 /ʃ/）；of that 中 of 弱读 /əv/ 接浊音 /ð/。"
+    },
+    {
+      "text": "Nor shall Death brag thou wander'st in his shade,",
+      "zh": "死神也不能夸口说你在他阴影里徘徊，",
+      "tip": "Death 的 th 是清音 /θ/（送气不振动声带），注意与前面的 thee 浊音区分。"
+    },
+    {
+      "text": "When in eternal lines to time thou growest:",
+      "zh": "当你在这不朽诗行中与时间同在：",
+      "tip": "When in 连读近 /we nɪn/；growest 读 /ˈɡrəʊɪst/，重音在第一音节。"
+    },
+    {
+      "text": "So long as men can breathe or eyes can see,",
+      "zh": "只要人类还能呼吸、眼睛还能看见，",
+      "tip": "breathe（动词）读 /briːð/ 长音加浊辅音 /ð/，别与名词 breath /breθ/ 混淆；can 弱读 /kən/。"
+    },
+    {
+      "text": "So long lives this and this gives life to thee.",
+      "zh": "只要此诗长存，就赋予你生命。",
+      "tip": "lives（动词）读 /lɪvz/ 短 i，与 life /laɪf/ 区分；this gives 两个 s 衔接只发一次；to 弱读 /tə/。"
+    }
+  ],
+  "windowHint": [
+    16.92,
+    87.49
+  ]
+}

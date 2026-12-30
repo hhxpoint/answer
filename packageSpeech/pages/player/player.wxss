@@ -1,0 +1,49 @@
+page { background: #f5f6fa; color: #1f2937; font-family: -apple-system, "PingFang SC", sans-serif; }
+.page { padding: 24rpx 26rpx 520rpx; }
+.box { background: #fff; border-radius: 20rpx; padding: 60rpx 30rpx; text-align: center; color: #4b5563; font-size: 26rpx; }
+.header { background: #fff; border-radius: 22rpx; padding: 28rpx; }
+.title { font-family: Georgia, "Times New Roman", serif; font-size: 36rpx; font-weight: 700; color: #111827; line-height: 1.3; }
+.author { font-size: 23rpx; color: #6b7280; margin-top: 10rpx; }
+.source { font-size: 20rpx; color: #9ca3af; margin-top: 10rpx; }
+.panel { background: #fff; border-radius: 22rpx; padding: 24rpx 28rpx; margin-top: 20rpx; }
+.cue-panel { border: 2rpx solid #c7d2fe; background: #f8faff; }
+.panel-label { font-size: 21rpx; color: #2d4373; font-weight: 600; }
+.sel-en { font-family: Georgia, "Times New Roman", serif; font-size: 31rpx; font-weight: 600; color: #111827; line-height: 1.5; margin-top: 12rpx; }
+.sel-zh { font-size: 25rpx; color: #4b5563; margin-top: 10rpx; line-height: 1.6; }
+.sel-tip { font-size: 24rpx; color: #0f5132; background: #ecfdf3; border-radius: 12rpx; padding: 12rpx 16rpx; margin-top: 14rpx; line-height: 1.6; }
+.sel-meta { font-size: 21rpx; color: #6b7280; margin-top: 12rpx; }
+.transcript-head { display: flex; justify-content: space-between; align-items: center; margin: 28rpx 4rpx 14rpx; }
+.sec-title { font-size: 27rpx; font-weight: 600; color: #1f2937; }
+.toggles { display: flex; }
+.tog { font-size: 22rpx; color: #6b7280; background: #fff; padding: 6rpx 16rpx; border-radius: 22rpx; margin-left: 10rpx; border: 1rpx solid #e5e7eb; }
+.tog-on { color: #2d4373; border-color: #2d4373; background: #eef2ff; }
+.transcript { height: 640rpx; }
+.cue-row { background: #fff; border-radius: 18rpx; padding: 22rpx 24rpx; margin-bottom: 14rpx; border: 2rpx solid transparent; }
+.cue-active { background: #eef2ff; border-color: #4f6bed; }
+.cue-head { display: flex; align-items: center; margin-bottom: 8rpx; }
+.cue-no { font-size: 22rpx; font-weight: 700; color: #2d4373; margin-right: 16rpx; }
+.cue-time { font-size: 20rpx; color: #9ca3af; flex: 1; }
+.cue-loop { font-size: 21rpx; color: #2d4373; padding: 4rpx 12rpx; background: rgba(45,67,115,0.08); border-radius: 10rpx; }
+.cue-en { font-family: Georgia, "Times New Roman", serif; font-size: 29rpx; color: #111827; line-height: 1.5; }
+.cue-zh { font-size: 24rpx; color: #6b7280; margin-top: 8rpx; }
+.cue-tip { font-size: 22rpx; color: #047857; margin-top: 8rpx; line-height: 1.5; }
+.notes { background: #fff; border-radius: 22rpx; padding: 24rpx 28rpx; margin-top: 18rpx; }
+.note-line { font-size: 24rpx; color: #4b5563; line-height: 1.7; margin-top: 10rpx; }
+.player-dock { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.98); padding: 16rpx 26rpx calc(20rpx + env(safe-area-inset-bottom)); box-shadow: 0 -6rpx 24rpx rgba(0,0,0,0.07); z-index: 20; }
+.dock-progress { display: flex; align-items: center; }
+.time { font-size: 21rpx; color: #6b7280; width: 80rpx; text-align: center; }
+.prog-slider { flex: 1; margin: 0 6rpx; }
+.rate-row { display: flex; align-items: center; margin-top: 6rpx; }
+.rate-label { font-size: 22rpx; color: #6b7280; margin-right: 12rpx; }
+.rate-chip { font-size: 22rpx; padding: 6rpx 16rpx; border-radius: 18rpx; background: #f3f4f6; color: #4b5563; margin-right: 10rpx; }
+.rate-on { background: #1e2a5a; color: #fff; }
+.loop-chip { margin-left: auto; font-size: 22rpx; padding: 6rpx 16rpx; border-radius: 18rpx; background: #f3f4f6; color: #4b5563; }
+.loop-on { background: #fef3c7; color: #92400e; }
+.dock-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 14rpx; }
+.ctl-btn { width: 180rpx; font-size: 25rpx; background: #f3f4f6; color: #1f2937; line-height: 76rpx; border-radius: 40rpx; margin: 0; }
+.ctl-play { width: 240rpx; font-size: 29rpx; font-weight: 600; background: #1e2a5a; color: #fff; line-height: 80rpx; border-radius: 40rpx; margin: 0; }
+.dock-practice { display: flex; margin-top: 12rpx; }
+.btn-shadow, .btn-full { flex: 1; font-size: 24rpx; line-height: 68rpx; margin: 0 8rpx; border-radius: 14rpx; }
+.btn-shadow { background: #eef2ff; color: #2d4373; }
+.btn-full { background: #111827; color: #fff; }
+.btn-main { background: #1e2a5a; color: #fff; font-size: 26rpx; border-radius: 14rpx; margin-top: 20rpx; }

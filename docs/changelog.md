@@ -8,6 +8,22 @@
 
 ---
 
+## 1.67.0 · 2026-12-30 · 英文朗读发音分包（PGC 动态下发 + 原声 AB / 波形对比 + 零模型对齐）
+
+| 项目 | 内容 |
+|---|---|
+| 类型 | 新增功能分包（纯 PGC 内容下发 + 本机录音，零大模型、无社交 UGC、录音不上传） |
+| 分包页面 | `packageSpeech`（`home` 列表与分类/收藏/同步状态、`player` 原声播放 + 逐句同步高亮 + 单句循环 + 0.6–1.0 变速 + 音标与发音要点、`practice` 逐句跟读/整篇朗读本地录音 + 原声 AB 连播 + 双波形节奏对比 + 自评清单 + 最近 8 次整篇历史） |
+| 动态下发 | 内容全部由 `https://hhxpoint.me/couple-api/files/speech`（服务器目录 `/home/point/couple/uploads/speech`）下发：`index.json` 服务端时间戳 `version` + 客户端 `?_=<ts>` 破 CDN 缓存 + `INDEX_TTL=20s` 自动重拉；音频文件名带 mp3 sha256 前 10 位、详情 JSON 带内容哈希 `rev`，URL 即缓存键；本地 LRU 120MB 音频缓存 + 在线 URL 流式播放兜底（原声下载完成前先播在线源） |
+| 一键发布（免重传小程序） | `python tools/speech_publish.py` 或 `node tools/speech-publish.js`（支持 `--dry-run` / `--only id1,id2` / `--force-align`）：服务器端零模型音节-静音谷波束 DP 对齐（`tools/speech-content/align.py`）→ 对齐缓存复用 → tar.gz SFTP 原子覆盖式解包 → 公网 HTTPS 校验 index 版本与全部详情/音频 HEAD 200。紧急上下线开关 `node tools/speech-offline.js on/off/status` |
+| 上线测试篇目 | Sonnet 18（莎士比亚十四行诗）、The Road Not Taken（弗罗斯特）、The Gettysburg Address（葛底斯堡演说）、Stopping by Woods（LibriVox 经典朗读）+ 另一朗读者版本（用于验证动态新增）；每句含中文释义、发音要点、音节数；现网 `index.json` 共 5 篇 |
+| 实测踩坑修复 | ① 模拟器 `USER_DATA_PATH` 为 `http://usr/...`，原声缓存本地路径被 `indexOf('http') === 0` 误判为远程地址而跳过波形解码 → 改为仅判断 `_origLocal` 非空并加失败重试；② 逐句时长缺失导致 `duration.toFixed` 报错 → `loadData` 统一由 `end-start` 归一化 `duration/wpm`；③ 录音在途切换页签/退出时回调改已卸载页 → `_unloaded` 守卫 + 退出停录音毁播放器 |
+| 模拟器 E2E 经验 | 项目目录内（尤其 `tools/`）写入文件会触发开发者工具重编译并把模拟器跳回首页 → 发布脚本从仓外暂存目录 `python -B` 运行、不污染仓库 `__pycache__`；模拟器内 `writeFileSync` 写大 ArrayBuffer 超 `evaluate` 10s 内部超时 → 由 Node 直接写入宿主机模拟器 `WeappFileSystem/.../usr` 目录只传路径；E2E 异步用 `execFile` 不用 `execFileSync`（阻塞事件循环会断 automator WS） |
+| 关键文件 | `packageSpeech/**`、`app.json`（仅 `packageSpeech` 分包段）、`pages/index/*`（仅 `.speech-entry` 入口与 `goSpeech`）、`utils/feature-flags.js`（`SPEECH_ENABLED`）、`tools/speech-content/*`、`tools/speech_publish.py`、`tools/speech-publish.js`、`tools/speech-offline.js`、`tests/speech-*.test.js` |
+| 验证 | Node 单测 `speech-api.test.js` / `speech-metrics.test.js` / `speech-store.test.js` 全部 PASS；微信开发者工具模拟器 E2E 全通过：原声播放/变速 0.85x/单句循环/高亮索引、跟读与整篇录音解码出 48/80 桶非空波形、节奏对比与历史列表、AB 状态切换；**后端新增第 5 篇 `stopping-by-woods-alt` 后原小程序首页实例免重编译自动刷出 5 篇（`webviewId=14` 不变）**；主包首页入口点击直达 `packageSpeech/pages/home/home`；E2E 脚本归档于 `tools/speech_e2e.js`，截图存 `_live/speech-raw/e2e-shots/`；`cli upload` 上传开发版 **1.67.0** 成功（总包 9.2 MB / 9,688,476 B，`packageSpeech` 52.5 KB / 53,724 B；体验版在公众平台人工设置） |
+
+---
+
 ## 开发环境维护（2026-12-13）
 
 | 项目 | 内容 |

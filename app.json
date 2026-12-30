@@ -222,6 +222,14 @@
       "pages": [
         "pages/play/play"
       ]
+    },
+    {
+      "root": "packageSpeech",
+      "pages": [
+        "pages/home/home",
+        "pages/player/player",
+        "pages/practice/practice"
+      ]
     }
   ],
   "preloadRule": {
