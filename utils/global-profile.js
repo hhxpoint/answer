@@ -1,4 +1,4 @@
-// 全局个人资料同步（个人中心 ↔ 小火苗）
+// 全局个人资料同步（个人中心 ↔ 游戏里程榜）
 // 单一身份：小程序 wx.login -> couple-api 用户（openid 唯一）
 // 本地缓存：userProfile / userFirstRegisterAt
 // 服务端缓存：couple_token / couple_user / couple_space_id / couple_spaces_cache
@@ -211,7 +211,7 @@ function syncFromServer() {
     });
 }
 
-// 本地已注册 -> 服务端（首次注册 / 小火苗自动带入）
+// 本地已注册 -> 服务端（首次注册自动带入）
 function pushLocalProfile(profileArg) {
   const local = profileArg || getLocalProfile();
   if (isLoggedOut() || !isComplete(local)) {

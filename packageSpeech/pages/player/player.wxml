@@ -7,13 +7,17 @@
 
   <block wx:elif="{{detail}}">
     <view class="header">
+      <view class="header-top">
+        <text class="header-fig">Cap. I · 篇目</text>
+        <text class="header-lat">Lectio prima</text>
+      </view>
       <view class="title">{{detail.title}}</view>
       <view class="author">{{detail.author}} · {{detail.level}} · {{detail.cues.length}} 句</view>
       <view class="source" wx:if="{{detail.sourceNote}}">原声来源：{{detail.sourceNote}}</view>
     </view>
 
     <view class="panel cue-panel" wx:if="{{detail.cues[activeIdx]}}">
-      <view class="panel-label">第 {{activeIdx + 1}} 句 · 发音与连读要点</view>
+      <view class="panel-label"><text class="pl-mark"></text>第 {{activeIdx + 1}} 句 · 发音与连读要点</view>
       <view class="sel-en">{{detail.cues[activeIdx].text}}</view>
       <view class="sel-zh" wx:if="{{showZh && detail.cues[activeIdx].zh}}">{{detail.cues[activeIdx].zh}}</view>
       <view class="sel-tip" wx:if="{{showTip && detail.cues[activeIdx].tip}}">{{detail.cues[activeIdx].tip}}</view>
@@ -32,25 +36,25 @@
       <view wx:for="{{detail.cues}}" wx:key="idx" id="cue-{{index}}" data-idx="{{index}}" bindtap="onCueTap"
             class="cue-row {{activeIdx === index ? 'cue-active' : ''}}">
         <view class="cue-head">
-          <text class="cue-no">{{index + 1}}</text>
-          <text class="cue-time">{{item.start}}s–{{item.end}}s</text>
+          <text class="cue-no">v. {{index + 1}}</text>
+          <text class="cue-time">{{item.start}}s – {{item.end}}s</text>
           <text class="cue-loop" data-idx="{{index}}" catchtap="onCueLoop">循环本句</text>
         </view>
         <view class="cue-en">{{item.text}}</view>
         <view class="cue-zh" wx:if="{{showZh && item.zh}}">{{item.zh}}</view>
-        <view class="cue-tip" wx:if="{{showTip && item.tip}}">发音：{{item.tip}}</view>
+        <view class="cue-tip" wx:if="{{showTip && item.tip}}">发音注：{{item.tip}}</view>
       </view>
     </scroll-view>
 
     <view wx:if="{{detail.notes && detail.notes.length}}" class="notes">
       <view class="sec-title">全篇朗读提示</view>
-      <view class="note-line" wx:for="{{detail.notes}}" wx:key="*this">• {{item}}</view>
+      <view class="note-line" wx:for="{{detail.notes}}" wx:key="*this">{{index + 1}}. {{item}}</view>
     </view>
 
     <view class="player-dock">
       <view class="dock-progress">
         <text class="time">{{currentText}}</text>
-        <slider class="prog-slider" min="0" max="{{duration || detail.duration}}" step="0.1" value="{{currentTime}}" activeColor="#1e2a5a" backgroundColor="#e5e7eb" block-size="18" bindchange="onSeekChange" />
+        <slider class="prog-slider" min="0" max="{{duration || detail.duration}}" step="0.1" value="{{currentTime}}" activeColor="#b73519" backgroundColor="#d8ccb2" block-color="#2a241b" block-size="14" bindchange="onSeekChange" />
         <text class="time">{{totalText}}</text>
       </view>
       <view class="rate-row">

@@ -1,49 +1,97 @@
-page { background: #f5f6fa; color: #1f2937; font-family: -apple-system, "PingFang SC", sans-serif; }
-.page { padding: 24rpx 26rpx 520rpx; }
-.box { background: #fff; border-radius: 20rpx; padding: 60rpx 30rpx; text-align: center; color: #4b5563; font-size: 26rpx; }
-.header { background: #fff; border-radius: 22rpx; padding: 28rpx; }
-.title { font-family: Georgia, "Times New Roman", serif; font-size: 36rpx; font-weight: 700; color: #111827; line-height: 1.3; }
-.author { font-size: 23rpx; color: #6b7280; margin-top: 10rpx; }
-.source { font-size: 20rpx; color: #9ca3af; margin-top: 10rpx; }
-.panel { background: #fff; border-radius: 22rpx; padding: 24rpx 28rpx; margin-top: 20rpx; }
-.cue-panel { border: 2rpx solid #c7d2fe; background: #f8faff; }
-.panel-label { font-size: 21rpx; color: #2d4373; font-weight: 600; }
-.sel-en { font-family: Georgia, "Times New Roman", serif; font-size: 31rpx; font-weight: 600; color: #111827; line-height: 1.5; margin-top: 12rpx; }
-.sel-zh { font-size: 25rpx; color: #4b5563; margin-top: 10rpx; line-height: 1.6; }
-.sel-tip { font-size: 24rpx; color: #0f5132; background: #ecfdf3; border-radius: 12rpx; padding: 12rpx 16rpx; margin-top: 14rpx; line-height: 1.6; }
-.sel-meta { font-size: 21rpx; color: #6b7280; margin-top: 12rpx; }
-.transcript-head { display: flex; justify-content: space-between; align-items: center; margin: 28rpx 4rpx 14rpx; }
-.sec-title { font-size: 27rpx; font-weight: 600; color: #1f2937; }
+page {
+  background-color: #f5efe1;
+  color: #2a241b;
+  font-family: "PingFang SC", "Songti SC", "STSong", serif;
+}
+
+.page { padding: 22rpx 28rpx 600rpx; box-sizing: border-box; }
+
+.box,
+.header,
+.panel,
+.cue-row,
+.notes {
+  position: relative;
+  background-color: #fbf8f0;
+  border: 1rpx solid rgba(42, 36, 27, 0.34);
+  border-radius: 4rpx;
+  box-shadow: 4rpx 4rpx 0 rgba(42, 36, 27, 0.06);
+}
+
+.box { padding: 60rpx 30rpx; text-align: center; color: #5a4f40; font-size: 25rpx; }
+
+.header { padding: 24rpx 28rpx; margin-bottom: 22rpx; }
+.header-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12rpx; padding-bottom: 10rpx; border-bottom: 1rpx solid rgba(42, 36, 27, 0.2); }
+.header-fig { font-family: Consolas, "Courier New", monospace; font-size: 19rpx; letter-spacing: 1.5rpx; color: #b73519; }
+.header-lat { font-family: Georgia, serif; font-style: italic; font-size: 21rpx; color: #6e6250; }
+.title { font-family: Georgia, "Songti SC", "Times New Roman", serif; font-size: 37rpx; font-weight: 700; color: #2a241b; line-height: 1.3; }
+.author { font-size: 22rpx; color: #5a4f40; margin-top: 10rpx; }
+.source { font-size: 20rpx; color: #6e6250; margin-top: 10rpx; line-height: 1.5; }
+
+.panel { padding: 24rpx 28rpx; margin-bottom: 24rpx; }
+.cue-panel { background-color: #efe7d4; border: 1rpx solid rgba(42, 36, 27, 0.42); border-left: 6rpx solid #b73519; }
+.panel-label { display: flex; align-items: center; font-family: Georgia, "Songti SC", "STSong", "SimSun", serif; font-size: 22rpx; font-weight: 700; color: #b73519; letter-spacing: 1rpx; }
+.pl-mark { width: 10rpx; height: 10rpx; background: #b73519; margin-right: 10rpx; }
+.sel-en { font-family: Georgia, "Times New Roman", serif; font-size: 33rpx; font-weight: 700; color: #2a241b; line-height: 1.5; margin-top: 14rpx; }
+.sel-zh { font-size: 25rpx; color: #5a4f40; margin-top: 10rpx; line-height: 1.6; }
+.sel-tip { font-size: 23rpx; color: #2a241b; background: #fbf8f0; border: 1rpx solid rgba(42, 36, 27, 0.22); border-radius: 2rpx; padding: 14rpx 18rpx; margin-top: 16rpx; line-height: 1.6; }
+.sel-meta { font-family: Consolas, "Courier New", monospace; font-size: 20rpx; color: #6e6250; margin-top: 14rpx; }
+
+.transcript-head { display: flex; justify-content: space-between; align-items: center; margin: 6rpx 2rpx 16rpx; }
+.sec-title { font-family: "Songti SC", "STSong", "SimSun", serif; font-size: 27rpx; font-weight: 700; color: #2a241b; letter-spacing: 1rpx; }
 .toggles { display: flex; }
-.tog { font-size: 22rpx; color: #6b7280; background: #fff; padding: 6rpx 16rpx; border-radius: 22rpx; margin-left: 10rpx; border: 1rpx solid #e5e7eb; }
-.tog-on { color: #2d4373; border-color: #2d4373; background: #eef2ff; }
+.tog { font-size: 21rpx; color: #2a241b; background: #fbf8f0; padding: 8rpx 16rpx; border-radius: 2rpx; margin-left: 12rpx; border: 1rpx solid rgba(42, 36, 27, 0.34); }
+.tog-on { color: #f5efe1; border-color: #2a241b; background: #2a241b; }
+
 .transcript { height: 640rpx; }
-.cue-row { background: #fff; border-radius: 18rpx; padding: 22rpx 24rpx; margin-bottom: 14rpx; border: 2rpx solid transparent; }
-.cue-active { background: #eef2ff; border-color: #4f6bed; }
+.cue-row { padding: 20rpx 24rpx; margin-bottom: 16rpx; border: 1rpx solid rgba(42, 36, 27, 0.28); box-shadow: none; box-sizing: border-box; }
+.cue-active { background: #efe7d4; border: 2rpx solid #2a241b; padding: 19rpx 23rpx; box-shadow: 3rpx 3rpx 0 rgba(42, 36, 27, 0.1); }
 .cue-head { display: flex; align-items: center; margin-bottom: 8rpx; }
-.cue-no { font-size: 22rpx; font-weight: 700; color: #2d4373; margin-right: 16rpx; }
-.cue-time { font-size: 20rpx; color: #9ca3af; flex: 1; }
-.cue-loop { font-size: 21rpx; color: #2d4373; padding: 4rpx 12rpx; background: rgba(45,67,115,0.08); border-radius: 10rpx; }
-.cue-en { font-family: Georgia, "Times New Roman", serif; font-size: 29rpx; color: #111827; line-height: 1.5; }
-.cue-zh { font-size: 24rpx; color: #6b7280; margin-top: 8rpx; }
-.cue-tip { font-size: 22rpx; color: #047857; margin-top: 8rpx; line-height: 1.5; }
-.notes { background: #fff; border-radius: 22rpx; padding: 24rpx 28rpx; margin-top: 18rpx; }
-.note-line { font-size: 24rpx; color: #4b5563; line-height: 1.7; margin-top: 10rpx; }
-.player-dock { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.98); padding: 16rpx 26rpx calc(20rpx + env(safe-area-inset-bottom)); box-shadow: 0 -6rpx 24rpx rgba(0,0,0,0.07); z-index: 20; }
+.cue-no { font-family: Georgia, serif; font-style: italic; font-size: 23rpx; font-weight: 700; color: #b73519; margin-right: 16rpx; }
+.cue-time { font-family: Consolas, "Courier New", monospace; font-size: 19rpx; color: #6e6250; flex: 1; }
+.cue-loop { font-size: 20rpx; color: #2a241b; padding: 4rpx 12rpx; border: 1rpx solid rgba(42, 36, 27, 0.35); border-radius: 2rpx; background: #fbf8f0; }
+.cue-en { font-family: Georgia, "Times New Roman", serif; font-size: 29rpx; color: #2a241b; line-height: 1.5; }
+.cue-zh { font-size: 23rpx; color: #6e6250; margin-top: 8rpx; line-height: 1.5; }
+.cue-tip { font-size: 21rpx; color: #5a4f40; margin-top: 10rpx; line-height: 1.55; padding-top: 8rpx; border-top: 1rpx dashed rgba(42, 36, 27, 0.2); }
+
+.notes { padding: 24rpx 28rpx; margin-top: 20rpx; }
+.note-line { font-size: 23rpx; color: #5a4f40; line-height: 1.7; margin-top: 10rpx; }
+
+/* 底部播放台：实色暖纸 + 墨线顶边，绝无毛玻璃 */
+.player-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #f5efe1;
+  border-top: 2rpx solid #2a241b;
+  padding: 18rpx 28rpx calc(20rpx + env(safe-area-inset-bottom));
+  box-shadow: 0 -4rpx 0 #efe7d4, 0 -5rpx 0 rgba(42, 36, 27, 0.22);
+  z-index: 20;
+  box-sizing: border-box;
+}
 .dock-progress { display: flex; align-items: center; }
-.time { font-size: 21rpx; color: #6b7280; width: 80rpx; text-align: center; }
+.time { font-family: Consolas, "Courier New", monospace; font-size: 20rpx; color: #5a4f40; width: 80rpx; text-align: center; }
 .prog-slider { flex: 1; margin: 0 6rpx; }
-.rate-row { display: flex; align-items: center; margin-top: 6rpx; }
-.rate-label { font-size: 22rpx; color: #6b7280; margin-right: 12rpx; }
-.rate-chip { font-size: 22rpx; padding: 6rpx 16rpx; border-radius: 18rpx; background: #f3f4f6; color: #4b5563; margin-right: 10rpx; }
-.rate-on { background: #1e2a5a; color: #fff; }
-.loop-chip { margin-left: auto; font-size: 22rpx; padding: 6rpx 16rpx; border-radius: 18rpx; background: #f3f4f6; color: #4b5563; }
-.loop-on { background: #fef3c7; color: #92400e; }
-.dock-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 14rpx; }
-.ctl-btn { width: 180rpx; font-size: 25rpx; background: #f3f4f6; color: #1f2937; line-height: 76rpx; border-radius: 40rpx; margin: 0; }
-.ctl-play { width: 240rpx; font-size: 29rpx; font-weight: 600; background: #1e2a5a; color: #fff; line-height: 80rpx; border-radius: 40rpx; margin: 0; }
-.dock-practice { display: flex; margin-top: 12rpx; }
-.btn-shadow, .btn-full { flex: 1; font-size: 24rpx; line-height: 68rpx; margin: 0 8rpx; border-radius: 14rpx; }
-.btn-shadow { background: #eef2ff; color: #2d4373; }
-.btn-full { background: #111827; color: #fff; }
-.btn-main { background: #1e2a5a; color: #fff; font-size: 26rpx; border-radius: 14rpx; margin-top: 20rpx; }
+
+.rate-row { display: flex; align-items: center; margin-top: 12rpx; }
+.rate-label { font-size: 21rpx; color: #5a4f40; margin-right: 14rpx; }
+.rate-chip { font-family: Georgia, serif; font-size: 21rpx; padding: 6rpx 18rpx; border-radius: 2rpx; background: #fbf8f0; color: #2a241b; border: 1rpx solid rgba(42, 36, 27, 0.3); margin-right: 12rpx; }
+.rate-on { background: #2a241b; color: #f5efe1; border-color: #2a241b; }
+.loop-chip { margin-left: auto; font-size: 21rpx; padding: 6rpx 16rpx; border-radius: 2rpx; background: #fbf8f0; color: #2a241b; border: 1rpx solid rgba(42, 36, 27, 0.3); }
+.loop-on { background: #efe7d4; color: #b73519; border-color: #b73519; }
+
+.dock-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 18rpx; }
+.dock-controls button { margin: 0; padding: 0; border-radius: 3rpx; box-sizing: border-box; font-family: "Songti SC", "STSong", "SimSun", serif; }
+.dock-controls button::after { border: none; }
+.ctl-btn { width: 27%; height: 78rpx; line-height: 76rpx; font-size: 25rpx; background: #fbf8f0; color: #2a241b; border: 1rpx solid rgba(42, 36, 27, 0.45); }
+.ctl-play { width: 40%; height: 82rpx; line-height: 80rpx; font-size: 29rpx; font-weight: 700; background: #2a241b; color: #f5efe1; border: 1rpx solid #2a241b; letter-spacing: 2rpx; }
+
+.dock-practice { display: flex; justify-content: space-between; margin-top: 14rpx; }
+.dock-practice button { width: 48.5%; height: 70rpx; line-height: 68rpx; font-size: 23rpx; margin: 0; padding: 0; border-radius: 3rpx; box-sizing: border-box; font-family: "Songti SC", "STSong", "SimSun", serif; }
+.dock-practice button::after { border: none; }
+.btn-shadow { background: #efe7d4; color: #2a241b; border: 1rpx solid rgba(42, 36, 27, 0.4); }
+.btn-full { background: #efe7d4; color: #2a241b; border: 1rpx solid #2a241b; font-weight: 700; }
+
+.btn-main { width: 300rpx; background: #2a241b; color: #f5efe1; font-size: 25rpx; border-radius: 3rpx; margin: 24rpx auto 0; padding: 0; height: 76rpx; line-height: 76rpx; }
+.btn-main::after { border: none; }

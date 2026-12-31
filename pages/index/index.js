@@ -11,14 +11,8 @@ Page({
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
 
-  // 我们的小火苗（关系空间大厅）
-  goCouple() {
-    wx.navigateTo({
-      url: '/packageCouple/pages/spaces/spaces'
-    })
-  },
 
-  // 英文朗读发音（经典原声 + 本机跟读对比，无社交 UGC）
+  // 英文朗读发音（经典原声 + 本机跟读对比，录音仅本机）
   goSpeech() {
     if (!this.data.speechEnabled) return;
     wx.navigateTo({

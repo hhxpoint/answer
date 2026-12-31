@@ -1,299 +1,286 @@
-<!-- 我们的小火苗入口 -->
-<view class="couple-entry" bindtap="goCouple">
-  <view class="couple-entry-glow"></view>
-  <view class="couple-entry-flame">
-    <view class="mini-flame">
-      <view class="mini-flame-inner">
-        <view class="mini-flame-core"></view>
+<view class="folio-page">
+  <!-- 手稿页眉（Running head） -->
+  <view class="folio-head">
+    <view class="rh-row">
+      <view class="rh-left">
+        <view class="rh-sq"></view>
+        <text class="rh-mono">CODEX DE OFFICINA</text>
+      </view>
+      <text class="rh-folio">c. 1r</text>
+    </view>
+    <view class="rh-rule"></view>
+
+    <view class="hero-grid">
+      <view class="hero-text">
+        <view class="hero-eyebrow">TABULA I · INDEX OPERUM</view>
+        <view class="hero-title">机器学习问答</view>
+        <view class="hero-lat">De arte, sono et ratione</view>
+        <view class="hero-note">手札与工具总目 · 先量后裁，逐项核验</view>
+      </view>
+      <view class="hero-plate-box">
+        <image class="hero-plate" src="/assets/codex/plate-gear.png" mode="aspectFit"></image>
+        <view class="hero-plate-cap">Fig. 1 · machina</view>
       </view>
     </view>
   </view>
-  <view class="couple-entry-text">
-    <view class="couple-entry-title">我们的小火苗</view>
-    <view class="couple-entry-sub">和重要的人，一起养一只 · 每段关系独立空间</view>
+
+
+  <view class="sec-rail">
+    <view class="sec-rail-left">
+      <text class="sec-no">I.</text>
+      <text class="sec-title">辑要 · 六艺</text>
+    </view>
+    <text class="sec-lat">Praecipua opera</text>
   </view>
-  <view class="couple-entry-arrow">›</view>
-</view>
 
-<!-- 今天吃什么（纯本地菜谱）入口 -->
-<view class="recipe-entry" bindtap="goRecipe">
-  <view class="recipe-entry-glow"></view>
-  <view class="recipe-entry-icon">🍳</view>
-  <view class="recipe-entry-text">
-    <view class="recipe-entry-title">今天吃什么</view>
-    <view class="recipe-entry-sub">40 道家常菜 · 按食材找菜谱 · 离线可用</view>
-  </view>
-  <view class="recipe-entry-arrow">›</view>
-</view>
-
-<!-- 二手估价（游戏本行情 + 个人估价单）入口 -->
-<view class="trade-entry" bindtap="goTrade">
-  <view class="trade-entry-glow"></view>
-  <view class="trade-entry-icon">
-    <image class="trade-entry-img" src="/assets/trade-entry.png" mode="aspectFit"></image>
-  </view>
-  <view class="trade-entry-text">
-    <view class="trade-entry-title">二手估价</view>
-    <view class="trade-entry-sub">手机 / 游戏机 / 游戏本 · 生成个人估价单</view>
-  </view>
-  <view class="trade-entry-arrow">›</view>
-</view>
-
-<!-- 公考题库入口（行测刷题 + 申论精练） -->
-<view class="exam-entry" bindtap="goGongkao">
-  <view class="exam-entry-glow"></view>
-  <view class="exam-entry-icon">
-    <image class="exam-entry-img" src="/assets/exam-entry.png" mode="aspectFit"></image>
-  </view>
-  <view class="exam-entry-text">
-    <view class="exam-entry-title">公考题库</view>
-    <view class="exam-entry-sub">国考 · 省考 · 选调 · 行测刷题 + 申论精练</view>
-  </view>
-  <view class="exam-entry-arrow">›</view>
-</view>
-
-<!-- 英文朗读发音入口（经典原声 + 逐句跟读 + 本机录音对比） -->
-<view wx:if="{{speechEnabled}}" class="speech-entry" bindtap="goSpeech">
-  <view class="speech-entry-glow"></view>
-  <view class="speech-entry-icon">🎙️</view>
-  <view class="speech-entry-text">
-    <view class="speech-entry-title">英文朗读发音</view>
-    <view class="speech-entry-sub">经典原声 · 逐句精听跟读 · 发音要点与节奏对比</view>
-  </view>
-  <view class="speech-entry-arrow">›</view>
-</view>
-
-<!-- 一路向晚（休闲跑酷 · three.js WebGL，独立分包） -->
-<view class="dusk-entry" bindtap="goDusk">
-  <view class="dusk-entry-glow"></view>
-  <view class="dusk-entry-icon">🌙</view>
-  <view class="dusk-entry-text">
-    <view class="dusk-entry-title">一路向晚</view>
-    <view class="dusk-entry-sub">拾光点灯 · 无尽跑酷 · 天色随你跑到晚</view>
-  </view>
-  <view class="dusk-entry-arrow">›</view>
-</view>
-
-<!-- 蟹蟹你（借壳逃生番外 · 竖版海滩跑酷 · three.js WebGL，独立分包） -->
-<view class="crab-entry" bindtap="goCrab">
-  <view class="crab-entry-glow"></view>
-  <view class="crab-entry-icon">🦀</view>
-  <view class="crab-entry-text">
-    <view class="crab-entry-title">蟹蟹你</view>
-    <view class="crab-entry-sub">借壳逃生番外 · 冲上海滩 · 五站海岸跑酷</view>
-  </view>
-  <view class="crab-entry-arrow">›</view>
-</view>
-
-<swiper class="swiper" autoplay interval="3000" circular>
-  <swiper-item>
-    <image class="swiper-img" src="/assets/banner1.png"></image>
-  </swiper-item>
-</swiper>
-
-
-
-<view class="banner">
-  <text class="banner-title">机器学习问答</text>
-
-  <text class="banner-sub">  轻松掌握核心知识点</text>
-</view>
-
-
-
-<view class="container">
-
-  <view class="card-list">
-
-    <view class="card" bindtap="goQuiz">
-      <image class="card-icon" src="/assets/home-active.png"></image>
-      <text class="card-title">开始答题</text>
+  <!-- 精选功能入口：统一 .entry-card，严格等距 24rpx，无任何光晕层 -->
+  <view class="entry-list">
+    <view class="entry-card recipe-entry" bindtap="goRecipe">
+      <view class="entry-ico"><image class="entry-img" src="/assets/codex/book.png" mode="aspectFit"></image></view>
+      <view class="entry-main">
+        <view class="entry-kicker"><text class="entry-no">No. 01</text><text class="entry-lat">De victu</text></view>
+        <view class="entry-title">今天吃什么</view>
+        <view class="entry-sub">40 道家常菜 · 按食材找菜谱 · 离线可用</view>
+      </view>
+      <view class="entry-go">→</view>
     </view>
 
-
-
-        <!-- 教务在线 - 成绩查询 -->
-        <view class="card" bindtap="goScores">
-          <image class="card-icon" src="/assets/2.png"></image>
-          <view class="card-title">成绩查询</view>
-        </view>
-        
-        <!-- 教务在线 - 教务课表 -->
-        <view class="card" bindtap="goJwzxTimetable">
-          <image class="card-icon" src="/assets/1.png"></image>
-          <view class="card-title">课表</view>
-        </view>
-
-
-    <view class="card" bindtap="goSearch">
-      <image class="card-icon" src="/assets/search-active.png"></image>
-      <text class="card-title">搜索知识点</text>
+    <view class="entry-card trade-entry" bindtap="goTrade">
+      <view class="entry-ico"><image class="entry-img" src="/assets/codex/scale.png" mode="aspectFit"></image></view>
+      <view class="entry-main">
+        <view class="entry-kicker"><text class="entry-no">No. 02</text><text class="entry-lat">Libra et mensura</text></view>
+        <view class="entry-title">二手估价</view>
+        <view class="entry-sub">手机 / 游戏机 / 游戏本 · 生成个人估价单</view>
+      </view>
+      <view class="entry-go">→</view>
     </view>
 
-    <!-- pages/index/index.wxml 找到 card-list 内部 -->
-    <view class="card" bindtap="goWords">
-      <image class="card-icon" src="/assets/word.png"></image>
-      <view class="card-title">背单词</view>
+    <view class="entry-card exam-entry" bindtap="goGongkao">
+      <view class="entry-ico"><image class="entry-img" src="/assets/codex/compass.png" mode="aspectFit"></image></view>
+      <view class="entry-main">
+        <view class="entry-kicker"><text class="entry-no">No. 03</text><text class="entry-lat">De disciplina</text></view>
+        <view class="entry-title">公考题库</view>
+        <view class="entry-sub">国考 · 省考 · 选调 · 行测刷题 + 申论精练</view>
+      </view>
+      <view class="entry-go">→</view>
     </view>
 
-
-    <!-- 408综合 按钮 -->
-    <view class="card" bindtap="goExam" data-type="408">
-      <image class="card-icon" src="/assets/408.png"></image>
-      <view class="card-title">408综合</view>
+    <view wx:if="{{speechEnabled}}" class="entry-card speech-entry" bindtap="goSpeech">
+      <view class="entry-ico"><image class="entry-img" src="/assets/codex/horn.png" mode="aspectFit"></image></view>
+      <view class="entry-main">
+        <view class="entry-kicker"><text class="entry-no">No. 04</text><text class="entry-lat">De voce et sono</text></view>
+        <view class="entry-title">英文朗读发音</view>
+        <view class="entry-sub">经典原声 · 逐句精听跟读 · 发音要点与节奏对比</view>
+      </view>
+      <view class="entry-go">→</view>
     </view>
 
-    <!-- 数一客观 按钮 -->
-    <view class="card" bindtap="goExam" data-type="math1">
-      <image class="card-icon" src="/assets/math1.png"></image>
-      <view class="card-title">数一客观</view>
+    <view class="entry-card dusk-entry" bindtap="goDusk">
+      <view class="entry-ico"><image class="entry-img" src="/assets/codex/moon.png" mode="aspectFit"></image></view>
+      <view class="entry-main">
+        <view class="entry-kicker"><text class="entry-no">No. 05</text><text class="entry-lat">De crepusculo</text></view>
+        <view class="entry-title">一路向晚</view>
+        <view class="entry-sub">拾光点灯 · 无尽跑酷 · 天色随你跑到晚</view>
+      </view>
+      <view class="entry-go">→</view>
     </view>
 
-
-
-
-    <view class="card" bindtap="goCalc">
-      <image class="card-icon" src="/assets/calc.png"></image>
-      <text class="card-title">科学计算器</text>
+    <view class="entry-card crab-entry" bindtap="goCrab">
+      <view class="entry-ico"><image class="entry-img" src="/assets/codex/shell.png" mode="aspectFit"></image></view>
+      <view class="entry-main">
+        <view class="entry-kicker"><text class="entry-no">No. 06</text><text class="entry-lat">De litore</text></view>
+        <view class="entry-title">蟹蟹你</view>
+        <view class="entry-sub">无尽海岸跑酷 · 沿途换景 · 冲击里程榜</view>
+      </view>
+      <view class="entry-go">→</view>
     </view>
+  </view>
 
+  <!-- 原 banner 图：装裱为图版标本框 -->
+  <view class="plate-frame">
+    <swiper class="swiper" autoplay interval="3000" circular>
+      <swiper-item>
+        <image class="swiper-img" src="/assets/banner1.png" mode="aspectFill"></image>
+      </swiper-item>
+    </swiper>
+    <view class="plate-caption"><text class="cap-fig">Tab.</text> ex libro · 书影一页</view>
+  </view>
 
-    <!-- 原神启动（算法网络）按钮 -->
-    <view class="card" bindtap="goAlgorithm">
-      <image class="card-icon" src="/assets/bo.png"></image>
-      <view class="card-title">卜神启动</view>
+  <view class="banner">
+    <view class="banner-text">
+      <text class="banner-title">故事的开始</text>
+      <text class="banner-sub">I had all the answers</text>
     </view>
+    <view class="banner-seal">知</view>
+  </view>
 
+  <view class="sec-rail">
+    <view class="sec-rail-left">
+      <text class="sec-no">II.</text>
+      <text class="sec-title">算术与文本</text>
+    </view>
+    <text class="sec-lat">Arithmetica et verba</text>
+  </view>
 
-    <view class="card" bindtap="goprocess">
-        <image class="card-icon" src="/assets/search-active.png"></image>
+  <view class="ledger">
+    <view class="card-list">
+      <view class="card" bindtap="goQuiz">
+        <image class="card-icon" src="/assets/home-active.png" mode="aspectFit"></image>
+        <view class="card-title">开始答题</view>
+      </view>
+      <view class="card" bindtap="goScores">
+        <image class="card-icon" src="/assets/2.png" mode="aspectFit"></image>
+        <view class="card-title">成绩查询</view>
+      </view>
+      <view class="card" bindtap="goJwzxTimetable">
+        <image class="card-icon" src="/assets/1.png" mode="aspectFit"></image>
+        <view class="card-title">课表</view>
+      </view>
+      <view class="card" bindtap="goSearch">
+        <image class="card-icon" src="/assets/search-active.png" mode="aspectFit"></image>
+        <view class="card-title">搜索知识点</view>
+      </view>
+      <view class="card" bindtap="goWords">
+        <image class="card-icon" src="/assets/word.png" mode="aspectFit"></image>
+        <view class="card-title">背单词</view>
+      </view>
+      <view class="card" bindtap="goExam" data-type="408">
+        <image class="card-icon" src="/assets/408.png" mode="aspectFit"></image>
+        <view class="card-title">408综合</view>
+      </view>
+      <view class="card" bindtap="goExam" data-type="math1">
+        <image class="card-icon" src="/assets/math1.png" mode="aspectFit"></image>
+        <view class="card-title">数一客观</view>
+      </view>
+      <view class="card" bindtap="goCalc">
+        <image class="card-icon" src="/assets/calc.png" mode="aspectFit"></image>
+        <view class="card-title">科学计算器</view>
+      </view>
+      <view class="card" bindtap="goAlgorithm">
+        <image class="card-icon" src="/assets/bo.png" mode="aspectFit"></image>
+        <view class="card-title">卜神启动</view>
+      </view>
+      <view class="card" bindtap="goprocess">
+        <image class="card-icon" src="/assets/search-active.png" mode="aspectFit"></image>
         <view class="card-title">图像处理</view>
       </view>
-
-    <view class="card" bindtap="golab">
-        <image class="card-icon" src="/assets/book-active.png"></image>
+      <view class="card" bindtap="golab">
+        <image class="card-icon" src="/assets/book-active.png" mode="aspectFit"></image>
         <view class="card-title">butterfly</view>
       </view>
-
-
-    <view class="card" bindtap="gohash">
-      <image class="card-icon" src="/assets/hash.png"></image>
-      <view class="card-title">hash</view>
-    </view>
-
+      <view class="card" bindtap="gohash">
+        <image class="card-icon" src="/assets/hash.png" mode="aspectFit"></image>
+        <view class="card-title">hash</view>
+      </view>
       <view class="card" bindtap="gopuzzle">
-        <image class="card-icon" src="/assets/puzzle.png"></image>
+        <image class="card-icon" src="/assets/puzzle.png" mode="aspectFit"></image>
         <view class="card-title">puzzle</view>
       </view>
-
-
-
-    <view class="card" bindtap="gomemo">
-        <image class="card-icon" src="/assets/memo.png"></image>
+      <view class="card" bindtap="gomemo">
+        <image class="card-icon" src="/assets/memo.png" mode="aspectFit"></image>
         <view class="card-title">coconut</view>
-    </view>
-
-    <view class="card" bindtap="goimg2pdf">
-      <image class="card-icon" src="/assets/img2pdf.png"></image>
-      <view class="card-title">img2pdf</view>
-    </view>
-
-  <!-- 粒子的测试渲染 -->
+      </view>
+      <view class="card" bindtap="goimg2pdf">
+        <image class="card-icon" src="/assets/img2pdf.png" mode="aspectFit"></image>
+        <view class="card-title">img2pdf</view>
+      </view>
       <view class="card" bindtap="got">
-
-        <image class="card-icon" src="/assets/search-active.png"></image>
+        <image class="card-icon" src="/assets/search-active.png" mode="aspectFit"></image>
         <view class="card-title">particle</view>
       </view>
-
-
-
-
-
-     <view class="card" bindtap="goc">
-        <image class="card-icon" src="/assets/course.png"></image>
+      <view class="card" bindtap="goc">
+        <image class="card-icon" src="/assets/course.png" mode="aspectFit"></image>
         <view class="card-title">课程表</view>
       </view>
-
-
-
-
       <view class="card" bindtap="gochess">
-        <image class="card-icon" src="/assets/course.png"></image>
+        <image class="card-icon" src="/assets/course.png" mode="aspectFit"></image>
         <view class="card-title">灯神长街</view>
       </view>
-
-
-
-      <!-- 原神启动（算法网络）按钮 -->
-    <view class="card" bindtap="goemotion">
-        <image class="card-icon" src="/assets/home-active.png"></image>
+      <view class="card" bindtap="goemotion">
+        <image class="card-icon" src="/assets/home-active.png" mode="aspectFit"></image>
         <view class="card-title">语音大师</view>
       </view>
+    </view>
 
-    <view class="card lite-card" bindtap="goWeather">
-      <view class="lite-emoji">🍊</view>
-      <view class="lite-info">
-        <text class="lite-title">天气系统</text>
-        <text class="lite-sub">实时天气预报</text>
+    <view class="sec-rail sub-rail">
+      <view class="sec-rail-left">
+        <text class="sec-no">III.</text>
+        <text class="sec-title">旁注小工具</text>
+      </view>
+      <text class="sec-lat">Appendix</text>
+    </view>
+
+    <view class="lite-list">
+      <view class="lite-row" bindtap="goWeather">
+        <view class="lite-mark">α</view>
+        <view class="lite-info">
+          <view class="lite-title">天气系统</view>
+          <view class="lite-sub">实时天气预报</view>
+        </view>
+        <view class="lite-arrow">→</view>
+      </view>
+      <view class="lite-row" bindtap="goSport">
+        <view class="lite-mark">β</view>
+        <view class="lite-info">
+          <view class="lite-title">运动系统</view>
+          <view class="lite-sub">健身记录与统计</view>
+        </view>
+        <view class="lite-arrow">→</view>
+      </view>
+      <view class="lite-row" bindtap="goGithub">
+        <view class="lite-mark">γ</view>
+        <view class="lite-info">
+          <view class="lite-title">Paper Geek</view>
+          <view class="lite-sub">学术日报 · AI论文</view>
+        </view>
+        <view class="lite-arrow">→</view>
+      </view>
+      <view class="lite-row" bindtap="goAR">
+        <view class="lite-mark">δ</view>
+        <view class="lite-info">
+          <view class="lite-title">AR 空间</view>
+          <view class="lite-sub">增强现实 · 3D交互</view>
+        </view>
+        <view class="lite-arrow">→</view>
+      </view>
+      <view class="lite-row" bindtap="goFinance">
+        <view class="lite-mark">ε</view>
+        <view class="lite-info">
+          <view class="lite-title">指数破壁</view>
+          <view class="lite-sub">全球财富监控</view>
+        </view>
+        <view class="lite-arrow">→</view>
+      </view>
+      <view class="lite-row" bindtap="gob">
+        <view class="lite-mark">ζ</view>
+        <view class="lite-info">
+          <view class="lite-title">Blockchain</view>
+          <view class="lite-sub">多链浏览器 · 实时行情</view>
+        </view>
+        <view class="lite-arrow">→</view>
+      </view>
+      <view class="lite-row" bindtap="gor">
+        <view class="lite-mark">η</view>
+        <view class="lite-info">
+          <view class="lite-title">简历编辑器</view>
+          <view class="lite-sub">可视化编辑 · 实时预览</view>
+        </view>
+        <view class="lite-arrow">→</view>
+      </view>
+      <view class="lite-row" bindtap="goDetect">
+        <view class="lite-mark">θ</view>
+        <view class="lite-info">
+          <view class="lite-title">目标检测</view>
+          <view class="lite-sub">手写数字识别 · 实时检测</view>
+        </view>
+        <view class="lite-arrow">→</view>
       </view>
     </view>
 
-    <view class="card lite-card" bindtap="goSport">
-      <view class="lite-emoji">🫐</view>
-      <view class="lite-info">
-        <text class="lite-title">运动系统</text>
-        <text class="lite-sub">健身记录与统计</text>
-      </view>
+    <view class="colophon">
+      <view class="colophon-rule"></view>
+      <view class="colophon-text">— finis tabulae · MMXXVI —</view>
     </view>
-
-    <view class="card lite-card" bindtap="goGithub">
-      <view class="lite-emoji">🍋</view>
-      <view class="lite-info">
-        <text class="lite-title">Paper Geek</text>
-        <text class="lite-sub">学术日报 · AI论文</text>
-      </view>
-    </view>
-
-    <view class="card lite-card" bindtap="goAR">
-      <view class="lite-emoji">🍇</view>
-      <view class="lite-info">
-        <text class="lite-title">AR 空间</text>
-        <text class="lite-sub">增强现实 · 3D交互</text>
-      </view>
-    </view>
-
-    <view class="card lite-card" bindtap="goFinance">
-      <view class="lite-emoji">🥝</view>
-      <view class="lite-info">
-        <text class="lite-title">指数破壁</text>
-        <text class="lite-sub">全球财富监控</text>
-      </view>
-    </view>
-
-    <view class="card lite-card" bindtap="gob">
-      <view class="lite-emoji">🍑</view>
-      <view class="lite-info">
-        <text class="lite-title">Blockchain</text>
-        <text class="lite-sub">多链浏览器 · 实时行情</text>
-      </view>
-    </view>
-
-    <view class="card lite-card" bindtap="gor">
-      <view class="lite-emoji">🍒</view>
-      <view class="lite-info">
-        <text class="lite-title">简历编辑器</text>
-        <text class="lite-sub">可视化编辑 · 实时预览</text>
-      </view>
-    </view>
-
-    <view class="card lite-card" bindtap="goDetect">
-      <view class="lite-emoji">🍓</view>
-      <view class="lite-info">
-        <text class="lite-title">目标检测</text>
-        <text class="lite-sub">手写数字识别 · 实时检测</text>
-      </view>
-    </view>
-
   </view>
-
 </view>
+

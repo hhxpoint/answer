@@ -1,7 +1,7 @@
 /**
  * 公考题库 · 分享
  *
- * 约定（与 packageCouple / packageTrade 一致）：
+ * 约定（与 packageTrade 一致）：
  *   · 每个页面实现 onShareAppMessage（转发给好友）与 onShareTimeline（朋友圈）
  *   · 标题/路径/封面统一收在这里，避免各页各写一套、改文案漏改
  *   · 朋友圈只能带 query，不能带完整 path，用 queryOf(path) 转换

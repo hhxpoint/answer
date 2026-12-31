@@ -8,6 +8,20 @@
 
 ---
 
+## 1.67.1 · 2026-12-31 · 达芬奇手账风全面改版 + 提审包交友社交残留彻底清除（小火苗模块已修改好）
+
+| 项目 | 内容 |
+|---|---|
+| 类型 | 审核驳回修复（个人主体「涉及提供交友服务」类目提示）+ UI/UX 审美统一重构 |
+| 小火苗彻底移除（核心修复） | 1.66.0 仅用 `wx:if="{{coupleEnabled}}"`（`false`）隐藏首页入口，但 WXML/JS 源码仍随主包编译上传，内含「我们的小火苗」「和重要的人，一起养一只」「双人空间暂未开放」及 `/packageCouple/pages/spaces/spaces` 等字符串，触发机审「涉及提供交友服务」。本次将 `pages/index/index.{wxml,js,wxss}` 中小火苗入口节点、`goCouple` 跳转、`coupleEnabled` 字段、`profileGuard` 联动及样式**整段源码物理删除**，同步清理 `utils/feature-flags.js`、`utils/global-profile.js`、`packageExam/utils/share.js` 注释中的相关字样；全量扫描 `app.json` 所有已注册主包/分包源码，`packageCouple` / `小火苗` / `交友` / `情侣` / `恋爱` / `双人空间` **命中数为 0**。`app.json` 不含 `packageCouple` 分包，`project.config.json` 上传忽略 `packageCouple` 与 `backups`；**本地源码目录、`couple.service` 与数据库保持不动** |
+| 达芬奇手账审美（对标 hhxpoint.github.io Codex 页） | 色板严格限定暖纸 `#f5efe1` / 高光纸 `#fbf8f0` / 深纸 `#efe7d4` + 铁胆墨 `#2a241b` / 柔墨 `#5a4f40` / 棕褐 `#6e6250` + 朱砂 `#b73519`（仅用于 No./Fig. 编号、小方印、主录音按钮与跟读波形，占比极低）；全部实色纸面 + 外 1rpx / 内 5rpx 双线细框 + `4rpx` 直角微圆 + `4rpx` 零模糊纸影；清除全部粉蓝渐变、毛玻璃 `backdrop-filter`、彩色发光阴影与所有 `-glow` 绝对定位光晕节点（根除真机合成层重影与半透明圆角叠影）；文案体系采用衬线中文标题 + Georgia 斜体拉丁注脚 + 等宽大写眉标；原生导航栏底色同步改为 `#f5efe1` 连贯通体纸面 |
+| 纯代码手绘线稿图标（零 AI 位图、零网络字体/图片） | 用 `ink-editorial-design/scripts/sketch.mjs`（`sline/scircle/gearD`）+ `sharp` 生成：首页 `assets/codex/` 手绘书卷（带朱砂书签）、天秤（Libra）、圆规与作图弧、声学名喇叭与声波弧、星象环弯月、等角螺线鹦鹉螺壳及啮合齿轮图版 `plate-gear.png`；朗读分包 `packageSpeech/assets/` 收藏星（朱砂实/墨线空心）与发声传播图版 `plate-voice.png`；全部本地 PNG 打包，无 emoji 图标与网络请求 |
+| 首页与朗读三页重构 | 首页：手稿页眉 `CODEX DE OFFICINA · c. 1r` + 齿轮图版 + 六张统一 `.entry-card`（保留 `.speech-entry` 等原类名）+ 装裱 swiper 图版 + 双线 motto 印签卡 + 三列算术文本标本格（旧图标灰度化）+ 希腊字母 α–θ 旁注工具表；朗读首页：卷首声学图版、方角细线分类片（激活实墨）、标本卡 `No. 01` 编号 + 星标 PNG + 朱砂左边线英文引文 + 三枚等距按钮（逐句跟读为唯一实墨主按钮）；精听页：双线卡片、墨底 `.player-dock` 实色播放台（朱砂进度细线、方角语速片）；练习页：墨/朱方柱双波形对比、2×2 等距网格按钮、唯一朱砂实色录音 CTA（录音中转为实墨） |
+| 严格等距实测（模拟器 `getBoundingClientRect`） | 六个精选入口间距 `[12,12,12,12,12]` px（`maxSpread=0.000`，`24rpx`），宽 `362px`、左 `14px` 完全一致；三列标本格横/纵间距均为 `10px`（CSS Grid 固定行列间距）；朗读首页卡片间距 `12px`；播放台三按钮左右间距 `[10.86,10.86]` px；练习页 2×2 按钮网格横/纵间距均为 `10px`（修正百分比 flex 分配导致的横 10 纵 8 差异） |
+| 回归与上传验证 | 单测 `speech-api` / `speech-metrics` / `speech-store` 全部 PASS（本地 `profile-guard` 守卫断言同步验证）；模拟器真实点击验证：`.speech-entry` 点击直达朗读首页、星标收藏切换并还原、「逐句跟读」按钮进练习页、分类筛选、点句高亮/0.75x 变速/单句循环；跟读与整篇原声+我的波形均非空；`cli upload` 上传开发版 **1.67.1** 成功（总包 9.3 MB / 9,790,407 B，主包 937.6 KB / 960,128 B，`packageSpeech` 88.2 KB / 90,266 B，24 个分包列表不含 `packageCouple`） |
+
+---
+
 ## 1.67.0 · 2026-12-30 · 英文朗读发音分包（PGC 动态下发 + 原声 AB / 波形对比 + 零模型对齐）
 
 | 项目 | 内容 |

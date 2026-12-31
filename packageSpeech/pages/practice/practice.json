@@ -1,4 +1,7 @@
 {
   "navigationBarTitleText": "朗读发音练习",
-  "backgroundColor": "#f5f6fa"
+  "navigationBarBackgroundColor": "#f5efe1",
+  "navigationBarTextStyle": "black",
+  "backgroundColor": "#efe7d4",
+  "backgroundTextStyle": "dark"
 }

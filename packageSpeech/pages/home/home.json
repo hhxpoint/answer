@@ -1,6 +1,8 @@
 {
   "navigationBarTitleText": "英文朗读发音",
+  "navigationBarBackgroundColor": "#f5efe1",
+  "navigationBarTextStyle": "black",
   "enablePullDownRefresh": true,
   "backgroundTextStyle": "dark",
-  "backgroundColor": "#f5f6fa"
+  "backgroundColor": "#efe7d4"
 }

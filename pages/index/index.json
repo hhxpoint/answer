@@ -1,5 +1,9 @@
 {
   "navigationBarTitleText": "机器学习问答",
+  "navigationBarBackgroundColor": "#f5efe1",
+  "navigationBarTextStyle": "black",
+  "backgroundColor": "#efe7d4",
+  "backgroundTextStyle": "dark",
   "usingComponents": {
     "qa-card": "/components/qa-card/qa-card"
   }

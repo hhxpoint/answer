@@ -57,6 +57,14 @@
       {
         "value": "packageCouple/tests",
         "type": "folder"
+      },
+      {
+        "value": "packageCouple",
+        "type": "folder"
+      },
+      {
+        "value": "backups",
+        "type": "folder"
       }
     ],
     "include": []

@@ -13,7 +13,7 @@
     <block wx:if="{{mode === 'shadow' && cue}}">
       <view class="card">
         <view class="card-top">
-          <text class="cue-num">第 {{cueIdx + 1}} 句（{{cueNumText}}）</text>
+          <text class="cue-num">Versus · 第 {{cueIdx + 1}} 句（{{cueNumText}}）</text>
           <view class="rate-inline">
             <text wx:for="{{rates}}" wx:key="*this" class="rate-chip {{rate === item ? 'rate-on' : ''}}" data-rate="{{item}}" bindtap="onRateTap">{{item}}x</text>
           </view>
@@ -39,15 +39,15 @@
         </view>
 
         <view class="action-grid">
-          <button class="btn-line" bindtap="onPlayOrig">▶ 听原声本句</button>
-          <button class="btn-line" bindtap="playMyAudio" disabled="{{!hasRecord}}">▶ 听我的录音</button>
+          <button class="btn-line" bindtap="onPlayOrig">听原声本句</button>
+          <button class="btn-line" bindtap="playMyAudio" disabled="{{!hasRecord}}">听我的录音</button>
           <button class="btn-ab" bindtap="onABCompare" disabled="{{!hasRecord}}">A 原声 → B 我的</button>
-          <button class="btn-rec {{recording ? 'btn-rec-stop' : ''}}" bindtap="onToggleRecord">{{recording ? '■ 停止录音 ' + recSecondsText : (hasRecord ? '● 重新录音' : '● 开始跟读')}}</button>
+          <button class="btn-rec {{recording ? 'btn-rec-stop' : ''}}" bindtap="onToggleRecord">{{recording ? '停止录音 ' + recSecondsText : (hasRecord ? '重新录音' : '开始跟读')}}</button>
         </view>
       </view>
 
       <view class="card">
-        <view class="sec-title">自评清单（存在本机）</view>
+        <view class="sec-title"><text class="sec-fig">obs.</text>自评清单（存在本机）</view>
         <view class="check-row" wx:for="{{checks}}" wx:key="index" data-cidx="{{index}}" bindtap="onToggleCheck">
           <text class="check-box {{checkedIdx.indexOf(index) >= 0 ? 'check-on' : ''}}">{{checkedIdx.indexOf(index) >= 0 ? '✓' : ''}}</text>
           <text class="check-text">{{item}}</text>
@@ -55,8 +55,8 @@
       </view>
 
       <view class="nav-row">
-        <button class="btn-prev" bindtap="prevCue" disabled="{{cueIdx === 0}}">← 上一句</button>
-        <button class="btn-next" bindtap="nextCue" disabled="{{cueIdx === detail.cues.length - 1}}">下一句 →</button>
+        <button class="btn-prev" bindtap="prevCue" disabled="{{cueIdx === 0}}">‹ 上一句</button>
+        <button class="btn-next" bindtap="nextCue" disabled="{{cueIdx === detail.cues.length - 1}}">下一句 ›</button>
       </view>
 
       <scroll-view scroll-x class="dot-scroll" enhanced show-scrollbar="{{false}}">
@@ -70,9 +70,10 @@
     <block wx:if="{{mode === 'full'}}">
       <view class="card">
         <view class="card-top">
-          <text class="cue-num">{{detail.title}} · 整篇朗读</text>
+          <text class="cue-num">Tabula integra · 整篇朗读</text>
           <text class="zh-toggle" bindtap="onToggleZh">{{showZh ? '隐藏译文' : '显示译文'}}</text>
         </view>
+        <view class="full-sub">{{detail.title}}</view>
         <view class="wave-title"><text class="dot dot-orig"></text>原声整体节奏参考</view>
         <view class="wave wave-lg" wx:if="{{origFullEnvelope.length}}">
           <view wx:for="{{origFullEnvelope}}" wx:key="index" class="wb wb-orig" style="height: {{item}}%"></view>
@@ -82,16 +83,16 @@
           <view wx:for="{{fullEnvelope}}" wx:key="index" class="wb wb-mine" style="height: {{item}}%"></view>
         </view>
         <view class="action-grid full-grid">
-          <button class="btn-line" bindtap="playFullOrig">▶ 听原声全文</button>
-          <button class="btn-rec {{recording ? 'btn-rec-stop' : ''}}" bindtap="onToggleRecord">{{recording ? '■ 结束整篇录音 ' + recSecondsText : '● 开始整篇录音'}}</button>
+          <button class="btn-line" bindtap="playFullOrig">听原声全文</button>
+          <button class="btn-rec {{recording ? 'btn-rec-stop' : ''}}" bindtap="onToggleRecord">{{recording ? '结束录音 ' + recSecondsText : '开始整篇录音'}}</button>
         </view>
-        <view class="rec-hint">录音只保存在本机，最多保留最近 8 次记录；最长 3 分钟自动结束。</view>
+        <view class="rec-hint">注：录音只保存在本机，最多保留最近 8 次记录；最长 3 分钟自动结束。</view>
       </view>
 
       <view class="card">
-        <view class="sec-title">原文朗读稿（共 {{detail.cues.length}} 句）</view>
+        <view class="sec-title"><text class="sec-fig">text.</text>原文朗读稿（共 {{detail.cues.length}} 句）</view>
         <view class="full-line" wx:for="{{detail.cues}}" wx:key="idx">
-          <text class="fl-no">{{index + 1}}</text>
+          <text class="fl-no">{{index + 1}}.</text>
           <view class="fl-body">
             <view class="fl-en">{{item.text}}</view>
             <view class="fl-zh" wx:if="{{showZh && item.zh}}">{{item.zh}}</view>
