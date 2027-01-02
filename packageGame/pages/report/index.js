@@ -11,7 +11,7 @@ const KEYPOINT_CN = {
   left_ankle: '左踝', right_ankle: '右踝'
 };
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -89,4 +89,4 @@ Page({
       path: '/pages/index/index'
     };
   }
-});
+}));

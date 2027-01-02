@@ -7,7 +7,7 @@ function normalizeKeyword(val) {
   return String(val || '').trim();
 }
 
-Page({
+Page(require('../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -258,4 +258,4 @@ Page({
     }
     wx.setClipboardData({ data: text });
   }
-});
+}));

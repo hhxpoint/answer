@@ -75,7 +75,7 @@ function createModuleOrder(labels = DEFAULT_MODULE_LABELS) {
   }))
 }
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -634,4 +634,4 @@ Page({
     this.saveToStorage()
     wx.navigateTo({ url: '/resume/pages/preview/preview' })
   }
-})
+}))

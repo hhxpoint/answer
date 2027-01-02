@@ -6,7 +6,7 @@ const ky4 = require('../../utils/dictionary/ky_part4.js');
 const cet6 = require('../../utils/dictionary/cet6.js');
 const learningCenter = require('../../../utils/learning-center.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -208,4 +208,4 @@ Page({
       title: '让单词进入心流，you are champion!' // 朋友圈显示的标题
     }
   }
-});
+}));

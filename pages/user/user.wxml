@@ -10,21 +10,32 @@
       <text class="hero-badge">USER</text>
     </view>
 
-    <view class="hero-profile" wx:if="{{isRegistered && !editing}}">
+    <view class="hero-profile" wx:if="{{isRegistered && !editing}}" bindtap="openProfileSheet">
       <image class="avatar" src="{{profile.avatarUrl}}" mode="aspectFill"></image>
       <view class="hero-profile-main">
         <text class="nickname">{{profile.nickName}}</text>
-        <text class="meta">已注册 · 资料已同步到个人中心</text>
+        <text class="meta">已同步到一路向晚、蟹蟹你和里程榜</text>
       </view>
+      <text class="hero-edit-tag">修改</text>
     </view>
 
-    <view class="hero-profile" wx:if="{{!isRegistered || editing}}">
-      <image wx:if="{{form.avatarUrl}}" class="avatar" src="{{form.avatarUrl}}" mode="aspectFill"></image>
-      <view wx:else class="avatar avatar-placeholder">头像</view>
+    <view class="hero-profile" wx:if="{{!isRegistered}}" bindtap="openProfileSheet">
+      <image class="avatar" src="{{defaultAvatar}}" mode="aspectFill"></image>
       <view class="hero-profile-main">
-        <text class="nickname">{{form.nickName || '未设置昵称'}}</text>
-        <text class="meta">请分别点击下方入口获取头像和昵称</text>
+        <text class="nickname">还未设置头像昵称</text>
+        <text class="meta">填一次，一路向晚、蟹蟹你、个人中心和里程榜通用</text>
       </view>
+      <text class="hero-edit-tag">去设置</text>
+    </view>
+  </view>
+
+  <view class="panel glass-card" wx:if="{{!isRegistered}}">
+    <view class="panel-title-row">
+      <text class="panel-title">全局个人资料</text>
+      <text class="panel-tip">跨页自动同步</text>
+    </view>
+    <view class="action-row" style="padding: 24rpx 0 8rpx;">
+      <button class="btn btn-primary" bindtap="openProfileSheet">设置微信头像与昵称</button>
     </view>
   </view>
 
@@ -178,46 +189,6 @@
     </view>
   </view>
 
-  <view class="panel glass-card" wx:if="{{!isRegistered || editing}}">
-    <view class="panel-title-row">
-      <text class="panel-title">全局注册信息</text>
-      <text class="panel-tip">个人中心通用</text>
-    </view>
-
-    <view class="field-card">
-      <view class="field-header">
-        <text class="field-title">微信头像</text>
-        <text class="field-desc">点击按钮后选择头像</text>
-      </view>
-      <view class="field-body">
-        <button class="avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
-          <image wx:if="{{form.avatarUrl}}" class="avatar btn-avatar" src="{{form.avatarUrl}}" mode="aspectFill"></image>
-          <text wx:else>点击获取头像</text>
-        </button>
-      </view>
-    </view>
-
-    <view class="field-card">
-      <view class="field-header">
-        <text class="field-title">微信昵称</text>
-        <text class="field-desc">点击输入框并使用微信昵称键盘类型</text>
-      </view>
-      <view class="field-body">
-        <input
-          class="input"
-          type="nickname"
-          value="{{form.nickName}}"
-          placeholder="点击输入昵称"
-          bindinput="onNickNameInput"
-        />
-      </view>
-    </view>
-
-    <view class="action-row">
-      <button class="btn btn-primary" bindtap="submitProfile">{{isRegistered ? '保存修改' : '完成注册'}}</button>
-      <button wx:if="{{isRegistered}}" class="btn btn-ghost" bindtap="cancelEdit">取消</button>
-    </view>
-  </view>
 
   <view class="panel glass-card" wx:if="{{isRegistered && !editing}}">
     <view class="panel-title-row">
@@ -236,10 +207,23 @@
     </view>
 
     <view class="action-row">
-      <button class="btn btn-primary" bindtap="startEdit">修改信息</button>
+      <button class="btn btn-primary" bindtap="openProfileSheet">修改信息</button>
       <button class="btn btn-danger" bindtap="logout">退出登录</button>
     </view>
 
     <button class="danger-line-btn" bindtap="clearLearningData">清空学习记录</button>
   </view>
+
+  <profile-sheet
+    id="pfSheet"
+    open="{{pfOpen}}"
+    theme="light"
+    eyebrow="个 人 中 心"
+    title="头像与昵称"
+    subtitle="保存后立即同步到一路向晚、蟹蟹你和里程榜"
+    save-text="保存资料"
+    skip-text="暂不修改"
+    bind:close="onProfileClose"
+    bind:saved="onProfileSaved"
+  />
 </view>

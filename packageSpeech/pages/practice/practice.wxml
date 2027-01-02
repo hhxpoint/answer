@@ -22,12 +22,22 @@
         <view class="zh" wx:if="{{showZh && cue.zh}}">{{cue.zh}}</view>
         <view class="tip" wx:if="{{cue.tip}}"><text class="tip-label">发音要点：</text>{{cue.tip}}</view>
 
-        <view class="wave-box" wx:if="{{origEnvelope.length}}">
-          <view class="wave-title"><text class="dot dot-orig"></text>原声能量波形（{{origDurationText}}）</view>
-          <view class="wave"><view wx:for="{{origEnvelope}}" wx:key="index" class="wb wb-orig" style="height: {{item}}%"></view></view>
-          <view class="wave-title" wx:if="{{hasRecord}}"><text class="dot dot-mine"></text>我的录音波形（{{recDurationText}}）</view>
-          <view class="wave" wx:if="{{hasRecord}}"><view wx:for="{{myEnvelope}}" wx:key="index" class="wb wb-mine" style="height: {{item}}%"></view></view>
-          <view class="wave-empty" wx:else>录下这一句后，这里会叠出你的节奏波形</view>
+        <view class="wave-box" wx:if="{{origEnvelope.length || recording}}">
+          <view class="wave-box-head">
+            <text class="wbh-fig">Fig. soni</text>
+            <text class="wbh-label {{abPlaying ? 'wbh-on' : ''}}">{{waveModeLabel}}</text>
+          </view>
+          <view class="ws-item">
+            <wave-stage id="wsOrig" title="原声能量波形" tone="orig" envelope="{{origEnvelope}}" duration-text="{{origDurationText}}"
+              active="{{origWaveActive}}" dimmed="{{myWaveActive || recording}}" progress="{{origProgress}}"
+              time-text="{{origTimeText}}" data-target="orig" bind:seek="onWaveSeek" />
+          </view>
+          <view class="ws-item" wx:if="{{hasRecord || recording}}">
+            <wave-stage id="wsMine" title="我的录音波形" tone="mine" envelope="{{myEnvelope}}" duration-text="{{recDurationText}}"
+              active="{{myWaveActive}}" dimmed="{{origWaveActive}}" progress="{{myProgress}}"
+              time-text="{{myTimeText}}" rec-time-text="{{recSecondsText}}" recording="{{recording}}" data-target="mine" bind:seek="onWaveSeek" />
+          </view>
+          <view class="wave-empty" wx:if="{{!hasRecord && !recording}}">录下这一句后，这里会叠出你的节奏波形；也可以直接点击上方原声波形试听</view>
         </view>
 
         <view class="compare-box" wx:if="{{compareResult}}">
@@ -74,13 +84,21 @@
           <text class="zh-toggle" bindtap="onToggleZh">{{showZh ? '隐藏译文' : '显示译文'}}</text>
         </view>
         <view class="full-sub">{{detail.title}}</view>
-        <view class="wave-title"><text class="dot dot-orig"></text>原声整体节奏参考</view>
-        <view class="wave wave-lg" wx:if="{{origFullEnvelope.length}}">
-          <view wx:for="{{origFullEnvelope}}" wx:key="index" class="wb wb-orig" style="height: {{item}}%"></view>
-        </view>
-        <view class="wave-title" wx:if="{{fullEnvelope.length}}"><text class="dot dot-mine"></text>我最新一次整篇录音</view>
-        <view class="wave wave-lg" wx:if="{{fullEnvelope.length}}">
-          <view wx:for="{{fullEnvelope}}" wx:key="index" class="wb wb-mine" style="height: {{item}}%"></view>
+        <view class="wave-box wave-box-full">
+          <view class="wave-box-head">
+            <text class="wbh-fig">Fig. integra</text>
+            <text class="wbh-label {{abPlaying || recording ? 'wbh-on' : ''}}">{{waveModeLabel}}</text>
+          </view>
+          <view class="ws-item" wx:if="{{origFullEnvelope.length || recording}}">
+            <wave-stage id="wsFullOrig" title="原声整体节奏参考" tone="orig" size="lg" envelope="{{origFullEnvelope}}"
+              active="{{origWaveActive}}" dimmed="{{myWaveActive || recording}}" progress="{{origProgress}}"
+              time-text="{{origTimeText}}" data-target="orig" bind:seek="onWaveSeek" />
+          </view>
+          <view class="ws-item" wx:if="{{fullEnvelope.length || recording}}">
+            <wave-stage id="wsFullMine" title="我最新一次整篇录音" tone="mine" size="lg" envelope="{{fullEnvelope}}"
+              active="{{myWaveActive}}" dimmed="{{origWaveActive}}" progress="{{myProgress}}"
+              time-text="{{myTimeText}}" rec-time-text="{{recSecondsText}}" recording="{{recording}}" data-target="mine" bind:seek="onWaveSeek" />
+          </view>
         </view>
         <view class="action-grid full-grid">
           <button class="btn-line" bindtap="playFullOrig">听原声全文</button>

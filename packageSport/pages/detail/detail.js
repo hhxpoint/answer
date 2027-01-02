@@ -1,6 +1,6 @@
 const sportApi = require('../../utils/sportApi.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -142,4 +142,4 @@ Page({
         : '🥛 酸奶运动 - 记录每一次突破'
     };
   }
-});
+}));

@@ -1,90 +1,199 @@
-/**
- * 全局资料门禁
- *
- * 规则：除了「完善资料」页和用户中心，任何页面在 onShow 时如果还没有
- * 头像 + 昵称，就先跳到完善资料页；填完回到原来那一页（带原 query）。
- *
- * 说明：分享链接进来也走这一套，保证新用户/没填过的老用户都被规范一次。
- */
+// 全局资料门禁（1.67.3 起：新用户任意入口必问一次，绝不死循环、绝不锁死）
+// 规则：
+// 1. 已具备头像+昵称（本地或服务端已同步到本地）→ 一律放行。
+// 2. 自带资料门禁的页面（蟹蟹你、一路向晚）→ 留在原页用各自 <profile-sheet> 提示，全局共享同一份 userProfile。
+// 3. 首页 / 个人中心 / 欢迎页 / 扫码登录页 → 自身即可填资料，绝不跳走。
+// 4. 其余所有页面：本次会话尚未放行且资料不全时，冷启动直达或分享卡片直达 → reLaunch 到主包 welcome 页先填；
+//    welcome 保存或跳过后调用 passThrough() 并 reLaunch 回来源页，回来后 guard() 直接放行，不会二次弹回。
 const gp = require('./global-profile.js');
 
 const WELCOME = '/pages/welcome/welcome';
+const HOME = '/pages/index/index';
 const FROM_KEY = 'onboard:from';
-const SKIP_PREFIX = ['/pages/welcome/welcome', '/pages/user/user'];
+
+const EXEMPT_ROUTES = {
+  'pages/welcome/welcome': true,
+  'pages/index/index': true,
+  'pages/user/user': true,
+  'pages/loginscan/loginscan': true,
+  'packageCrab/pages/play/play': true,
+  'packageDusk/pages/play/play': true,
+};
+
+const SHARE_SCENES = { 1007: true, 1008: true, 1044: true, 1036: true, 1037: true };
+const HOT_ASK_SCENES = { 1007: true, 1008: true, 1044: true, 1036: true, 1011: true, 1012: true, 1047: true, 1048: true };
+
+let _sessionPass = false;
+let _redirecting = false;
+let _homeAsked = false;
+let _coldDone = false;
+let _welcomeTimer = null;
+
+function pureRoute(url) {
+  const s = String(url || '').replace(/^\/+/, '');
+  const q = s.indexOf('?');
+  return q >= 0 ? s.slice(0, q) : s;
+}
+
+function isExempt(route) {
+  const r = String(route || '').replace(/^\/+/, '');
+  if (!r) return true;
+  return !!EXEMPT_ROUTES[r];
+}
+
+function sanitizeTarget(url) {
+  try {
+    const s = String(url || '').trim();
+    if (!s || s.indexOf('/') !== 0 || s.indexOf('//') === 0 || s.indexOf('://') >= 0 || s.indexOf('\\') >= 0) return '';
+    if (s.length > 600) return '';
+    const r = pureRoute(s);
+    if (r === 'pages/welcome/welcome') return '';
+    if (!/^[A-Za-z0-9_]+(\/[A-Za-z0-9_]+){2,5}$/.test(r)) return '';
+    return s;
+  } catch (e) {
+    return '';
+  }
+}
+
+function getPage() {
+  try {
+    const pages = getCurrentPages();
+    return pages && pages[pages.length - 1];
+  } catch (e) { return null; }
+}
+
+function routeOf(page) {
+  const p = page || getPage();
+  if (!p || !p.route) return '';
+  return String(p.route).replace(/^\/+/, '');
+}
+
+function currentUrl(page) {
+  const p = page || getPage();
+  if (!p || !p.route) return '';
+  const opts = p.options || {};
+  const qs = Object.keys(opts)
+    .filter(function (k) { return opts[k] !== undefined && opts[k] !== null && opts[k] !== ''; })
+    .map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(opts[k]); })
+    .join('&');
+  return '/' + String(p.route).replace(/^\/+/, '') + (qs ? '?' + qs : '');
+}
 
 function ready() {
   try {
-    const p = gp.getLocalProfile() || {};
-    return !!(p.nickName && p.avatarUrl && String(p.avatarUrl).length > 8);
+    return gp.isComplete(gp.getLocalProfile());
   } catch (e) {
     return false;
   }
 }
 
-/** 当前页面完整地址（含 query），用于填完资料后原路返回 */
-function currentUrl() {
+function bgSyncServer() {
   try {
-    const pages = getCurrentPages();
-    const p = pages && pages[pages.length - 1];
-    if (!p || !p.route) return '';
-    const opts = p.options || {};
-    const qs = Object.keys(opts)
-      .filter(function (k) { return opts[k] !== undefined && opts[k] !== ''; })
-      .map(function (k) { return k + '=' + encodeURIComponent(opts[k]); })
-      .join('&');
-    return '/' + p.route + (qs ? '?' + qs : '');
-  } catch (e) {
-    return '';
+    if (typeof gp.syncFromServer !== 'function') return;
+    Promise.resolve(gp.syncFromServer()).catch(function () {});
+  } catch (e) {}
+}
+
+function onAppLaunch() {
+  _sessionPass = false;
+  _redirecting = false;
+  _homeAsked = false;
+  _coldDone = true;
+  bgSyncServer();
+}
+
+function onAppShow(options) {
+  const opts = options || {};
+  if (!_coldDone) {
+    _coldDone = true;
+    _sessionPass = false;
+    bgSyncServer();
+    return;
+  }
+  const scene = Number(opts.scene || 0);
+  if (HOT_ASK_SCENES[scene] && !ready()) {
+    _sessionPass = false;
+    bgSyncServer();
   }
 }
 
-function shouldSkip(url) {
-  for (let i = 0; i < SKIP_PREFIX.length; i++) {
-    if (url.indexOf(SKIP_PREFIX[i]) === 0) return true;
-  }
-  return false;
-}
-
-/**
- * 页面 onShow 里调用。
- * @returns {boolean} true 表示已经触发跳转，调用方应直接 return
- */
-function guard() {
-  const cur = currentUrl();
-  if (!cur || shouldSkip(cur)) return false;
-  if (ready()) return false;
-
+function guard(page) {
   try {
-    wx.setStorageSync(FROM_KEY, cur);
+    if (ready()) return false;
+    const p = page || getPage();
+    const r = routeOf(p);
+    if (!r || isExempt(r)) return false;
+    if (_sessionPass || _redirecting) return false;
+
+    const url = currentUrl(p);
+    if (!url) return false;
+    _redirecting = true;
+    try { wx.setStorageSync(FROM_KEY, url); } catch (e) {}
+    if (_welcomeTimer) clearTimeout(_welcomeTimer);
+    _welcomeTimer = setTimeout(function () { _redirecting = false; }, 4000);
+    if (_welcomeTimer && typeof _welcomeTimer.unref === 'function') _welcomeTimer.unref();
+
+    wx.reLaunch({
+      url: WELCOME + '?from=' + encodeURIComponent(url),
+      fail: function () {
+        _redirecting = false;
+        _sessionPass = true; // 跳转异常时直接放行当前页，绝不把用户卡在原地
+      }
+    });
+    return true;
   } catch (e) {
-    // 忽略
+    _redirecting = false;
+    return false; // 守卫自身任何异常都必须放行，绝不影响业务页面
   }
-  wx.reLaunch({ url: WELCOME + '?from=' + encodeURIComponent(cur) });
-  return true;
 }
+
+function noteWelcomeShown() {
+  _redirecting = false;
+  if (_welcomeTimer) { clearTimeout(_welcomeTimer); _welcomeTimer = null; }
+}
+
+function passThrough() {
+  _sessionPass = true;
+  _redirecting = false;
+}
+
+function canAutoPromptHome() {
+  return !_homeAsked && !_sessionPass && !ready();
+}
+
+function markHomePromptShown() {
+  _homeAsked = true;
+}
+
+function sessionPassed() { return _sessionPass; }
 
 function takeFrom() {
-  try {
-    return wx.getStorageSync(FROM_KEY) || '';
-  } catch (e) {
-    return '';
-  }
+  try { return wx.getStorageSync(FROM_KEY) || ''; } catch (e) { return ''; }
 }
 
 function clearFrom() {
-  try {
-    wx.removeStorageSync(FROM_KEY);
-  } catch (e) {
-    // ignore
-  }
+  try { wx.removeStorageSync(FROM_KEY); } catch (e) {}
 }
 
 module.exports = {
   WELCOME: WELCOME,
+  HOME: HOME,
   FROM_KEY: FROM_KEY,
+  EXEMPT_ROUTES: EXEMPT_ROUTES,
+  SHARE_SCENES: SHARE_SCENES,
   ready: ready,
+  routeOf: routeOf,
   currentUrl: currentUrl,
+  isExempt: isExempt,
+  sanitizeTarget: sanitizeTarget,
+  onAppLaunch: onAppLaunch,
+  onAppShow: onAppShow,
   guard: guard,
+  noteWelcomeShown: noteWelcomeShown,
+  passThrough: passThrough,
+  sessionPassed: sessionPassed,
+  canAutoPromptHome: canAutoPromptHome,
+  markHomePromptShown: markHomePromptShown,
   takeFrom: takeFrom,
   clearFrom: clearFrom
 };

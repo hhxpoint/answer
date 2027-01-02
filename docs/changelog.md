@@ -8,6 +8,60 @@
 
 ---
 
+## 1.67.5 · 2026-12-31 · 交友类目审核清理：下线联机象棋社交分包、清除小火苗代码残留与空间缓存
+
+| 项目 | 内容 |
+|---|---|
+| 类型 | 提审合规清理与可逆备份下线（不动后端、不动数据库、本地源码不删） |
+| 背景 | 提审再被拒「涉及提供交友服务，属个人主体小程序未开放类目」。复盘 `1.67.1`：只删了首页「小火苗」卡片和几处文案，`packageCouple` 分包虽已在包外，但包内仍留着 `chess` 联机对战（实时文字聊天 + LiveKit 实时语音 + 邀请好友 + 棋手身份名片），且首页以「灯神长街」卡片伪装跳转；另有 `packageCouple` 路径特判、`COUPLE_SOCIAL_ENABLED` 开关、`couple_space_id`/`couple_spaces_cache` 缓存写入 |
+| 联机象棋整包下线 | `app.json` 移除 `chess` 分包（`chess`/`lobby`/`user_info` 共 3 页），`project.config.json` `packOptions.ignore` 新增 `chess` 目录忽略；首页删除「灯神长街」卡片及 `gochess` 跳转、`app.js` 移除 `chessSocket` 全局字段、`utils/page-share.js` 移除象棋 3 条路由标题。本地 `chess/` 14 个文件原样保留（与备份逐字节一致） |
+| 小火苗代码残留清理 | `utils/profile-guard.js` 删除两处 `packageCouple/` 路径特判；`utils/feature-flags.js` 删除无用的 `COUPLE_SOCIAL_ENABLED`；`utils/global-profile.js` 删除 `SPACE_KEY`/`SPACES_KEY` 及登录时 `active_space_id`/`spaces` 落缓存逻辑（保留与题库/里程榜共用的 `couple_token`/`couple_user` 与后端 `/couple-api` 接口地址，后端与数据库零改动） |
+| 社交联想文案去敏 | `welcome` 页「先认识一下 / 名片登记 / 留下你的名片 / 全网资料同步」改为「完善个人资料 / 个人资料设置 / 设置头像与昵称 / 保存后自动回到你刚才要打开的页面」；首页与弹层默认标题「名片」改「个人资料」；蟹蟹你、一路向晚「名片/填名片/保存名片」改「资料/填资料/保存资料」；分享标题去掉「一起云散步」「来一起练」「好友的估价单」「棋手名片」等易误解表述（`share.json` 标题改「估价单详情」） |
+| 页数变化 | `app.json` 注册页从 76 个变为 73 个；全部 73 页保持「发送给朋友 + 朋友圈 + 分享菜单」全支持 |
+| 备份位置与校验 | 仓库外完整备份 `D:/00-Workspace/Projects/_live/backups/social-clean-20261231-154210/`（154 个文件 + `git diff --binary` 全量补丁 + git HEAD/status + `restore.js` 一键恢复脚本 + SHA-256 `manifest.json`）；154 个备份文件读回哈希 0 差异，`packageCouple`（84 文件，`git status` 干净）与 `chess`（14 文件）修改前后逐字节比对 `diff=0`；2026-12-30 数据库与媒体双备份（本地 tar.gz 与仓内加密包）SHA-256 复验一致；线上 `couple.service` 与数据库未触碰 |
+| 验收方式 | ① `tests/page-share.test.js`（73 页覆盖 + 禁注册 chess/packageCouple 红线）、`tests/profile-guard.test.js`、`tests/global-profile-sync.test.js`、`tests/dusk-profile-gate.test.js`、`exam-identity`、`exam-share`、`trade_share*` 全部通过；② `verify_page_configs.js` 真实模块 VM 执行 73/73 分享合法；③ 模拟器全量 E2E：`total=73 shareOk=72 bad=0 menuMissing=0`（唯一 `notFound` 为提审包未声明 `tfjsPlugin` 的 `packageAI/pages/loader/index`）；④ 入口拦截 E2E：象棋 3 页 + 小火苗 2 个页面路径 `navigateTo` 全部 `page is not found`，新用户分享卡片落 welcome → 跳过 → 回到原带参 URL 不二次弹回；⑤ 上传 `1.67.5` 分包表确认**无 `/chess/`、无 `/packageCouple/`**，总包 8.9 MB（9,342,952 B），主包 946.8 KB（969,542 B）；E2E 后本地真实资料（昵称「主～次」、原头像、token）已确认原样恢复 |
+
+---
+
+## 1.67.4 · 2026-12-31 · 全站 76 个注册页面全部支持分享给朋友与朋友圈
+
+| 项目 | 内容 |
+|---|---|
+| 类型 | 分享能力补全与统一兜底 |
+| 统一兜底模块 | 新增主包 `utils/page-share.js`（`withShare`）：只补缺方法、不覆盖各页已有自定义分享文案；自动清洗路径（强制 `/` 开头、拒绝 `://` 外链、过滤非法参数值与超长 query），`onShareTimeline` 自动去掉 `query` 前导 `?`、剥离多余 `path`，未单独写朋友圈时自动复用本页好友分享的路径 query / 标题 / 配图；`onShow` 以 `try/finally` 显式开启「发送给朋友 + 朋友圈」菜单 |
+| 源码级显式包装（非全局补丁） | 初版曾用 `app.js` 全局替换 `Page` 方案，模拟器实测证明 WeChat 打包器为部分模块绑定内部 `Page` 引用导致漏包（象棋、AI loader），已彻底撤掉全局补丁，改为在 74 个普通分包/主包页面的 `Page(...)` 调用处源码显式包一层 `require(...).withShare(...)`（逐字节还原对比确认除包装外原代码 0 改动） |
+| 独立分包特殊处理 | `packageAI`、`packageDetect` 为 `independent: true` 独立分包，禁止引用主包模块，故在页面文件内自包含写 `onShareAppMessage` + `onShareTimeline` + `showShareMenu`（`detect` 已有分享方法保留，只补 `query` 与菜单开启） |
+| 默认分享规则 | 未自定义分享的页面默认标题取各页导航栏名称映射，路径带当前页面完整合法 query（房间号、商品 id、曲目 id 等参数原样保留）；名片登记页 `welcome` 与扫码登录页 `loginscan` 外发统一落首页 `/pages/index/index` 避免误导接收人 |
+| 既有路径修复 | 原先 5 个 PDF/考研工具页分享 `path` 缺前导 `/`（如 `packagepdf/pages/hash/hash`）由统一清洗自动补正，无需逐处改文案 |
+| 验收方式 | ① Node 契约测试 `tests/page-share.test.js` 全过（含 76 页静态覆盖红线），既有 `exam-share`、`trade_share`、`trade_share_page`、`profile-guard` 全过；② Node VM 真实执行 76 个页面模块捕获 `Page` 实参并调用其分享函数，**76/76** 返回合法朋友卡片与朋友圈对象；③ 模拟器全量遍历实测：所有加载出真实页面实例的路由朋友/朋友圈分享断言 `bad=0`、分享菜单开启缺失 `menuMissing=0`（象棋页依赖 LiveKit、AI loader 依赖提审包未声明的 `tfjsPlugin` 等页面在模拟器顶层模块加载即为 `wx://not-found`，属既有现象，其分享代码已通过 VM 实执验证） |
+
+---
+
+## 1.67.3 · 2026-12-31 · 新用户全局资料门禁（任意入口先填名片）+ 保留游戏自有门禁与全站同步
+
+| 项目 | 内容 |
+|---|---|
+| 类型 | 新用户引导与全局资料同步强化 |
+| 全局门禁模块 | 重写 `utils/profile-guard.js` 并在 `app.js` 根属性挂载 `profileGuard`（同时保留 `globalData.profileGuard`），兼容全站 68 处 `getApp().profileGuard.guard()` 既有调用；判定标准为本地 `userProfile` 同时具备昵称与头像，冷/热启动后台 `syncFromServer()` 补齐已登录老用户资料 |
+| 分入口拦截策略 | ① 首页冷启动自动弹一次名片浮层（保存或跳过均放行，切 tab 不重弹）；② **蟹蟹你、一路向晚保留原页自有 `<profile-sheet>` 门禁**（加入豁免名单，分享直达不跳走，游戏内填完写全局 `userProfile`）；③ 个人中心、扫码登录、welcome 本身、`packageCouple/` 豁免；④ **其余所有页面**从分享卡片/扫码直达且资料不全时 `reLaunch` 到主包 `pages/welcome/welcome`（达芬奇纸墨风「名片登记」页）先填，保存或跳过后自动 `reLaunch` 回原目标页（完整保留 query 参数） |
+| 全站同步 | 复用 `components/profile-sheet` + `utils/global-profile.js` 本地即时保存、`gp.subscribe` 广播与后台串行上送服务端；首页资料条、个人中心、蟹蟹你、一路向晚、里程榜共用同一份昵称头像，任一处填写全站生效 |
+| 防卡死 / 防死循环 | 离开 welcome 前先 `passThrough()` 置会话放行标记，回来 `guard()` 直接放行；`_redirecting` 并发去重 + 4s 自复位 + `welcome` 加载即复位；`guard()` 任何异常 fail-open 放行当前页，跳 welcome 失败也直接放行；welcome 回程 `from` 严格路径清洗（拒绝外部 URL / 自指 / 非页面路径），`reLaunch` 失败退 `switchTab` 再退首页（含 2s 兜底定时器）；热启动点击新分享卡片场景对未填资料用户重新问一次 |
+| 验收方式 | 契约测试 `tests/profile-guard.test.js` 35 项全过（含全部注册非豁免页源码接入静态检查、`packageCouple` 不上传红线）；模拟器真实自动化 E2E（`profile_entry_e2e.js`，全程 mock `couple-api` 不污染真实服务端账号、测后恢复原缓存）16 项断言全过：分享直达公考页跳 welcome 填完自动回原页且 2.5s 无二次弹回、已填资料直达朗读练习页放行、蟹蟹你原页弹层保存后首页与个人中心同步同一昵称、一路向晚原页弹层可关且解除暂停、首页跳过之后自由浏览不弹回；`dusk-profile-gate` 12/12、`global-profile-sync` 与语音 `node --test` 3/3 通过 |
+
+---
+
+## 1.67.2 · 2026-12-31 · 朗读原声/我的录音波形全动态化 + A/B 自动接力修复
+
+| 项目 | 内容 |
+|---|---|
+| 类型 | 交互动效增强 + 跟读 A/B 接力缺陷修复 |
+| 动态波形组件 `wave-stage` | 新增分包组件 `packageSpeech/components/wave-stage/`（达芬奇纸墨朱砂风）：由定时器直接驱动柱高与状态（规避模拟器/后台 WebView 对 CSS `scaleY` 合成的节流），替换静态波形条 |
+| 五类真实联动动效 | ① **待机行波呼吸**：未播放时 48 桶真实能量包络随行进正弦波缓慢起伏（110ms 步进 + 柱高平滑过渡），非装饰性假动画；② **播放推进**：游标推进 + 游标附近高斯波峰带朱砂高亮（`wb-hot`）与阻尼波动、已过波柱染实墨（`wb-played`）、未播波柱退为浅褐（`wb-rest`），卡片激活朱砂细框、非激活侧降透明度；③ **点击定位起播**：点击波形任意位置按比例 `seek` 原声/录音并从该处播放；④ **录音纸带**：录音中波柱流以右端游标为纸带入口实时滚动（语节包络形态），停止后解码真实录音能量包络替换；⑤ **A/B 接力与整篇联动**：A 原声播完自动切 B 我的录音并同步切换标题状态胶囊与波形高亮，整篇模式 80 桶大波形同样支持 |
+| A/B 接力缺陷修复 | 修复 `practice.js` 分段结束回调误写 `that.data.myAudio`（`data` 无此字段，实为 `that.myAudio`）导致 A 播完永远接不到 B、落入「已暂停」的问题；并为 A→B 切换 260ms 间隙内的异步 `onPause/onStop` 回调加阶段守卫，避免迟到事件清掉 B 阶段高亮 |
+| 验收方式 | 模拟器真实自动化 E2E（`wave_anim_qa.js`）15 项断言全过：静止态 0.9s 内 42/48 根柱变化且画面 469px 像素变化；原声进度推进与朱砂热点出现；真实点击波形中部从 `69.7%` 起播；录音纸带 32/48 根实时滚动、停录解码出真实包络；我的回放高亮联动；A/B 自动接力到 `B 我的录音`；整篇 80 桶联动播放。逐张截图视觉复核状态胶囊单行不折行、2×2 按钮横纵等距保持 `10px`；`node --test` 语音三件套 3/3 通过 |
+
+---
+
 ## 1.67.1 · 2026-12-31 · 达芬奇手账风全面改版 + 提审包交友社交残留彻底清除（小火苗模块已修改好）
 
 | 项目 | 内容 |
@@ -35,6 +89,23 @@
 | 模拟器 E2E 经验 | 项目目录内（尤其 `tools/`）写入文件会触发开发者工具重编译并把模拟器跳回首页 → 发布脚本从仓外暂存目录 `python -B` 运行、不污染仓库 `__pycache__`；模拟器内 `writeFileSync` 写大 ArrayBuffer 超 `evaluate` 10s 内部超时 → 由 Node 直接写入宿主机模拟器 `WeappFileSystem/.../usr` 目录只传路径；E2E 异步用 `execFile` 不用 `execFileSync`（阻塞事件循环会断 automator WS） |
 | 关键文件 | `packageSpeech/**`、`app.json`（仅 `packageSpeech` 分包段）、`pages/index/*`（仅 `.speech-entry` 入口与 `goSpeech`）、`utils/feature-flags.js`（`SPEECH_ENABLED`）、`tools/speech-content/*`、`tools/speech_publish.py`、`tools/speech-publish.js`、`tools/speech-offline.js`、`tests/speech-*.test.js` |
 | 验证 | Node 单测 `speech-api.test.js` / `speech-metrics.test.js` / `speech-store.test.js` 全部 PASS；微信开发者工具模拟器 E2E 全通过：原声播放/变速 0.85x/单句循环/高亮索引、跟读与整篇录音解码出 48/80 桶非空波形、节奏对比与历史列表、AB 状态切换；**后端新增第 5 篇 `stopping-by-woods-alt` 后原小程序首页实例免重编译自动刷出 5 篇（`webviewId=14` 不变）**；主包首页入口点击直达 `packageSpeech/pages/home/home`；E2E 脚本归档于 `tools/speech_e2e.js`，截图存 `_live/speech-raw/e2e-shots/`；`cli upload` 上传开发版 **1.67.0** 成功（总包 9.2 MB / 9,688,476 B，`packageSpeech` 52.5 KB / 53,724 B；体验版在公众平台人工设置） |
+
+---
+
+## 1.66.0 · 2026-12-30 · 小火苗提审包下线 + 全局头像昵称软登录与跨页即时同步
+
+| 项目 | 内容 |
+|---|---|
+| 类型 | 合规下线（仅提审包）+ 统一资料组件 + 数据备份 |
+| 小火苗下线范围 | 仅从 `app.json` `subPackages` 移除 `packageCouple`（15 页）、`project.config.json` `packOptions.ignore` 忽略 `packageCouple` 与 `backups`、首页入口按 `COUPLE_SOCIAL_ENABLED`（`false`）隐藏；**源码不删、`couple.service` 不停、线上数据库不动** |
+| 一键恢复 | `node tools/couple-offline.js on`（页面清单存于 `tools/couple-offline-pages.json`） |
+| 数据备份 | AES-256 加密备份入公开仓 `backups/couple-offline-20261230-213645/`（10 张表全量行 JSON + SQLite 在线一致性快照 + 34 个媒体文件）；密码仅存本地 `_live/.secrets/`；服务器与本地另有明文副本；恢复演练 PASS |
+| 统一资料组件 | 新增主包组件 `components/profile-sheet/`（主题 `warm`/`ocean`/`light`），接入一路向晚、蟹蟹你、个人中心、首页与欢迎页；保存即本地生效、立即关闭、后台推送；均可跳过/右上角关闭，绝不锁人 |
+| 跨页同步与防丢修复 | `utils/global-profile.js` 新增 `subscribe` 广播与 `saveProfile`；修复 `http://tmp` 微信临时头像未转 base64 上传 bug；串行推送队列 + 本地编辑代数保护防在途旧响应覆盖新昵称；同域头像精确比对避免误覆盖 |
+| 软守卫 | `utils/profile-guard.js` `guard()` 恒返回 `false`，不再跳 `welcome` 拦截；`/pages/welcome/welcome` 改为内嵌统一组件 + 多重返回兜底 |
+| 关键文件 | `components/profile-sheet/*`、`utils/global-profile.js`、`utils/profile-guard.js`、`utils/feature-flags.js`、`tools/couple-offline.js`、`pages/{index,user,welcome}/*`、`packageDusk/pages/play/*`、`packageCrab/pages/play/*` |
+| 验证 | `tests/profile-guard.test.js`、`tests/dusk-profile-gate.test.js`（重写为软门禁契约）、`tests/global-profile-sync.test.js`（新增）全部通过；`tests/crab-play.test.js` 11/11 通过 |
+| 详细记录 | [ops/couple-offline-2026-12-30.md](ops/couple-offline-2026-12-30.md)、[global-profile.md](global-profile.md)、`backups/couple-offline-20261230-213645/README.md` |
 
 ---
 
@@ -86,6 +157,17 @@
 
 ## 二、小程序版本历史
 
+### 1.65.0 · 2026-12-30 · 蟹蟹你无尽海岸跑酷、全服里程榜与独立改版清理
+
+- **无尽跑酷升级为主玩法**：标题页主 CTA 改为「开始无尽奔跑」（右侧直接显示个人最远里程），下方新增醒目的「🏆 里程排行榜」入口；五站海岸胶囊（11-1..11-5）与壳铺/地图/任务保留。首页 `.crab-entry` 副标题同步改为「无尽海岸跑酷 · 沿途换景 · 冲击里程榜」。
+- **多变景观池**：无尽池扩为 12 区循环（5 片海岸新景 + 7 片特色海域交错），每段 480 米平滑切换天空/雾/海水色与生态并弹景观名提示；HUD 无尽模式新增 `.endless-card`（当前里程大字、最佳里程、当前景观名、下一片景观进度条、「再跑 N 米可超越第 X 名」提示），原集字改「蟹蟹有你」。
+- **全服里程排行榜 + 本地纪录**：
+  - 新增 `utils/crab-rank.js` 对接 `hhxpoint.me/couple-api/crab`（服务端独立 `crab_best`/`crab_runs` 表，按历史最远里程排名、同里程先达成者靠前，接口侧限流与输入清洗）。401 只清 `couple_token` 重登一次，不碰用户资料缓存；所有失败 resolve `null` 不影响游戏。
+  - 新增里程榜弹层（全服榜/本地纪录双 tab、我的战绩条、前三名金银铜徽标、头像加载失败回退昵称首字、公开榜降级与空态「去跑一局」）；结算页无尽模式以 84rpx 金色大字突出奔跑距离、新纪录徽章、个人最远里程与名次条，点击名次条即可打开里程榜。
+- **独立改版文案清理**：清理历史遗留的旧版标题与第三方署名/链接描述，统一品牌为「蟹蟹你」；继续保留 three.js MIT 许可头与 Chiron GoRound TC `OFL.txt` 许可文件。
+- **修复与测试**：修复 `MpUI.hud` 在无尽模式下 `zonePct` 暂时性死区（TDZ）引用导致首帧报错的问题；`tests/crab-play.test.js` 扩至 11 项（新增无尽 HUD/结算字段、排行弹层切换、离线兜底与本地纪录断言）；`profile-guard` 与 `dusk-canvas-query` 全部通过。
+- **文档**：新增 `docs/wechat-webgl-best-practices.md` 与源仓 `xiexieni/docs/miniprogram-best-practices.md` 双端最佳实践沉淀。
+
 ### 1.64.8 · 2026-12-30 · 修复「蟹蟹你」微信画布 WebGL1 适配与地图/结算交互打磨
 
 - **修复**：1.64.7 在真实微信模拟器中卡在加载页（`Invalid context type [webgl2] for Canvas#getContext`），根因是微信 `<canvas type="webgl">` 只返回 WebGL1 上下文。改为优先 `canvas.getContext('webgl')`，着色器 `transpose` 改为 GLSL 1.00 兼容实现，默认走 `low` 轻量画质（关闭阴影与 HDR 后制）。
@@ -93,7 +175,7 @@
 - **适配修复**：章鱼触手骨骼贴图采样改为 WebGL1 `texture2D` + 共享 `xxBoneTexSize` uniform；内层 IIFE 形参注入 shim 的 `window` / `requestAnimationFrame` 等只读全局名；补 `URLSearchParams` 最小垫片（修复 `toTitle` 抛错导致主循环未启动）。
 - **验证**：`tests/crab-play.test.js` 9/9 通过（画布桩改为 WebGL1）；Chrome 强制 WebGL1 上下文 E2E 通过；微信开发者工具模拟器实测加载 5→100% 进入标题页，`11-4` 实跑分数 `236→287`、里程 `61 m→87 m` 持续增长，暂停/壳铺/地图/任务面板均正常且为简体中文（模拟器内 WebGL 画布悬浮层盖住 WXML 属工具已知现象，真机同层渲染正常）。
 
-### 1.64.7 · 2026-12-30 · 新增「蟹蟹你」竖版分包（借壳逃生海岸番外 · 简体 WebGL2 原生跑酷）
+### 1.64.7 · 2026-12-30 · 新增「蟹蟹你」竖版分包（海岸跑酷番外 · 简体 WebGL 原生跑酷）
 
 - **类型**：新功能（游戏分包 + 首页入口）
 - **需求**：首页在「一路向晚」（`dusk-entry`）正下方新增「蟹蟹你」入口卡片，点进后竖屏游玩《蟹蟹你》海岸番外（第 11 章五站：破浪上岸 / 镜沙之镜 / 椰影摇曳 / 夕港金光 / 蓝泪荧光）；游戏文案全部简体中文。
@@ -104,8 +186,8 @@
 | 文件 | 改动 |
 |---|---|
 | `app.json` | `subPackages` 新增 `{ root: "packageCrab", pages: ["pages/play/play"] }`；不加入 `preloadRule`（主包预下载体积不受影响）；非独立分包 |
-| `pages/index/index.wxml` `.js` `.wxss` | `.dusk-entry` 与 `<swiper>` 之间插入 `.crab-entry` 卡片（🦀 图标 + 青蓝到暖珊瑚浅渐变，文案「借壳逃生番外 · 冲上海滩 · 五站海岸跑酷」），`goCrab()` `wx.navigateTo` 到 `/packageCrab/pages/play/play`（失败 toast 提示） |
-| `packageCrab/pages/play/play.{js,json,wxml,wxss}` | 全屏 `canvas#xxCanvas type="webgl"`；启动 `canvas.getContext('webgl2')`（不支持时给出明确提示页与重试按钮）；`dpr<=2` 缩放；`MpUI` 补丁通过 `__xxUiSink` 转 `setData`；遮罩层（加载 / 首页 / HUD / 暂停 / 过关 / 失败 / 壳铺 / 地图 / 任务）一律用 `hidden` 切换且 WXSS 强制 `[hidden]{display:none!important}`，不销毁 canvas；双通道 RAF 看门狗（canvas RAF 2.5s 不动时切 timer 驱动）；`onHide`/`onShow` 调 `bridge.setHidden` 并重置帧时钟；`onUnload` 清定时器、取消 RAF、调 `bridge.dispose()` 且拦截卸载后的 `setData`；支持 `?stage=11-1..11-5` 参数与分享卡片带关号 |
+| `pages/index/index.wxml` `.js` `.wxss` | `.dusk-entry` 与 `<swiper>` 之间插入 `.crab-entry` 卡片（🦀 图标 + 青蓝到暖珊瑚浅渐变，文案「海岸跑酷 · 五站海岸挑战」），`goCrab()` `wx.navigateTo` 到 `/packageCrab/pages/play/play`（失败 toast 提示） |
+| `packageCrab/pages/play/play.{js,json,wxml,wxss}` | 全屏 `canvas#xxCanvas type="webgl"`；启动优先 `canvas.getContext('webgl')`（初版曾误用 webgl2，于 1.64.8 修正）；`dpr<=2` 缩放；`MpUI` 补丁通过 `__xxUiSink` 转 `setData`；遮罩层（加载 / 首页 / HUD / 暂停 / 过关 / 失败 / 壳铺 / 地图 / 任务）一律用 `hidden` 切换且 WXSS 强制 `[hidden]{display:none!important}`，不销毁 canvas；双通道 RAF 看门狗（canvas RAF 2.5s 不动时切 timer 驱动）；`onHide`/`onShow` 调 `bridge.setHidden` 并重置帧时钟；`onUnload` 清定时器、取消 RAF、调 `bridge.dispose()` 且拦截卸载后的 `setData`；支持 `?stage=11-1..11-5` 参数与分享卡片带关号 |
 | `packageCrab/engine/bundle.js` `packageCrab/fonts/*` | 由 `xiexieni` `tools/build-miniprogram.mjs` 生成：`bundle.js` 约 1.17 MB（含 three.js MIT 许可头 `legalComments:'inline'`），简体子集字体 `game-900.woff2`（93.6 KB）与 `OFL.txt` 随包分发；整个分包约 1.28 MB，远低于 2 MB 上限 |
 | `tests/profile-guard.test.js` | 豁免列表加 `packageCrab/pages/play/play`（与 `packageDusk` 一致，纯游戏页不强拦资料门禁） |
 | `tests/crab-play.test.js` | 新增 9 项：首页入口位置与 `goCrab` 路由、`app.json` 分包注册、WXML 遮罩 `hidden` 与全部事件绑定方法存在性、参数过滤、按钮回调、手势转发、`onReady`→RAF→`onHide/onShow`→`onUnload` 完整生命周期与卸载后 `setData` 拦截，以及 `MpUI` 视图桥字段/限频/商店/地图/结算契约（兄弟仓存在时执行） |

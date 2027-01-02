@@ -1,7 +1,10 @@
 {
-  "navigationBarTitleText": "",
-  "navigationBarBackgroundColor": "#fff9f4",
+  "navigationBarTitleText": "个人资料设置",
+  "navigationBarBackgroundColor": "#f5efe1",
   "navigationBarTextStyle": "black",
-  "backgroundColor": "#fff9f4",
-  "navigationStyle": "default"
+  "backgroundColor": "#efe7d4",
+  "navigationStyle": "default",
+  "usingComponents": {
+    "profile-sheet": "/components/profile-sheet/profile-sheet"
+  }
 }

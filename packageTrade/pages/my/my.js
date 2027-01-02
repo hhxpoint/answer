@@ -1,7 +1,7 @@
 const storage = require('../../utils/storage.js');
 const catalog = require('../../utils/catalog.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
 
   data: {
     records: []
@@ -69,4 +69,4 @@ Page({
   goSources: function () {
     wx.navigateTo({ url: '/packageTrade/pages/sources/sources' });
   }
-});
+}));

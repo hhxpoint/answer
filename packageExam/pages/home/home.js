@@ -4,7 +4,7 @@ const identity = require('../../utils/exam-identity.js');
 const sync = require('../../utils/exam-sync.js');
 const share = require('../../utils/share.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     stats: { todayCount: 0, total: 0, correct: 0, streak: 0 },
     rate: 0,
@@ -86,4 +86,4 @@ Page({
   onShareTimeline: function () {
     return share.timeline(share.home(), 'home');
   }
-});
+}));

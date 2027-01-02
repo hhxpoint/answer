@@ -1,6 +1,6 @@
 const CREDITS = require('../../data/credits.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -34,4 +34,4 @@ Page({
   onShareAppMessage() {
     return { title: '菜谱图片来源与许可', path: '/packageRecipe/pages/sources/sources' };
   },
-});
+}));

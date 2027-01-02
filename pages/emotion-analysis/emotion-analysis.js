@@ -4,7 +4,7 @@
 // const emotionDict = require('../../utils/emotion-dict.js');
 
 
-Page({
+Page(require('../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -311,7 +311,7 @@ Page({
     if (this.recorderManager && this.data.isRecording) this.recorderManager.stop();
     if (this.audioPlayer) this.audioPlayer.destroy();
   }
-});
+}));
 
 
 

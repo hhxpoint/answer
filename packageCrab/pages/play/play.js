@@ -1,5 +1,8 @@
 'use strict';
 
+const rankApi = require('../../../utils/crab-rank.js');
+const gp = require('../../../utils/global-profile.js');
+
 const GL_ATTRS = {
   alpha: true, depth: true, stencil: false, antialias: true,
   premultipliedAlpha: false, preserveDrawingBuffer: false,
@@ -17,7 +20,36 @@ function briefErr(e) {
   return String((e && (e.message || e.errMsg)) || e || '').slice(0, 80);
 }
 
-Page({
+function fmtNum(n) {
+  const s = String(Math.max(0, Math.floor(Number(n) || 0)));
+  return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+function numFromText(v) {
+  const n = parseInt(String(v == null ? '' : v).replace(/[^0-9]/g, ''), 10);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function absAvatar(u) {
+  const s = String(u || '');
+  if (!s) return '';
+  if (s.indexOf('https://') === 0) return s;
+  if (s.indexOf('/couple-api/') === 0) return 'https://hhxpoint.me' + s;
+  return '';
+}
+
+function curOverSafe(page) {
+  const o = page && page.data && page.data.over;
+  return o ? Object.assign({}, o) : null;
+}
+
+function shortTime(at) {
+  const d = new Date(Number(at) || Date.now());
+  const p2 = x => (x < 10 ? '0' + x : '' + x);
+  return `${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+}
+
+Page(require('../../../utils/page-share').withShare({
   data: {
     screen: 'load',
     loadPct: 0,
@@ -26,13 +58,13 @@ Page({
     coastStops: COAST_STOPS,
     saveView: {
       pearlsText: '0', starCount: 0, muted: false, nextId: '11-1', nextName: '破浪上岸',
-      bestText: '0', hasBest: false, gift: null, shopDot: false, questDot: false, mapDot: false,
+      bestText: '0', hasBest: false, bestDistText: '0 m', gift: null, shopDot: false, questDot: false, mapDot: false,
     },
     hud: {
-      scoreText: '0', mode: 'stage', distText: '0 m', progPct: 0, close: false, bossHp: 0, bossMax: 0, bossPct: 0,
+      scoreText: '0', mode: 'stage', distText: '0 m', bestDistText: '0', zoneName: '破浪浅滩', nextZoneName: '潮间镜沙', zonePct: 0, progPct: 0, close: false, bossHp: 0, bossMax: 0, bossPct: 0,
       pearlsText: '0', multShow: false, multText: '×1', multColor: '#bff5ea', moreText: '', chainPct: 0,
       gaugePct: 0, feverOn: false, gaugeNear: false, pows: [], lettersShow: false,
-      letters: [{ c: '借', on: false }, { c: '壳', on: false }, { c: '逃', on: false }, { c: '生', on: false }],
+      letters: [{ c: '蟹', on: false }, { c: '蟹', on: false }, { c: '有', on: false }, { c: '你', on: false }],
       chests: 0, shellName: '茶壶', shellTag: '二段跳', shellIcon: '🫖', isBare: false, isBell: false,
       hpPips: [false, false, false], isCan: false, fuelPct: 0, dangerOpacity: '0', dangerHot: false,
     },
@@ -51,6 +83,19 @@ Page({
     shopView: { tab: 'shells', items: [], tabs: [] },
     mapView: { chapters: [], nodes: [], detail: null, daily: null },
     questView: { tab: 'missions', tabs: [], missions: [], ups: [], ach: [] },
+    rankShow: false,
+    rankTab: 'global',
+    rankLoading: false,
+    rankErr: '',
+    rankList: [],
+    rankMe: null,
+    rankMeText: '',
+    rankTotal: 0,
+    rankHint: '',
+    localRuns: [],
+    pfOpen: false,
+    pfAvatar: '',
+    pfNick: '',
   },
 
   onLoad(options) {
@@ -71,6 +116,27 @@ Page({
     this._touchId = null;
     this._qLog = [];
     this._stageParam = options && /^11-[1-5]$/.test(options.stage || '') ? options.stage : '';
+    this._runSeq = 0;
+    this._overSeqDone = -1;
+    this._rankSubmitSeq = 0;
+    this._rankFetchSeq = 0;
+    this._topList = [];
+    this._topMe = null;
+    this._rankWarmAt = 0;
+    this._localRaw = [];
+    this._profileLoopPaused = false;
+    this._pausedRafFn = null;
+    this._pfTitleChecked = false;
+    this._pfTimers = [];
+    const p0 = gp.getLocalProfile() || {};
+    this.setData({ pfAvatar: p0.avatarUrl || '', pfNick: p0.nickName || '' });
+    this._gpOff = gp.subscribe((p) => {
+      if (this._unloaded) return;
+      const cur = p || gp.getLocalProfile() || {};
+      if ((cur.avatarUrl || '') !== this.data.pfAvatar || (cur.nickName || '') !== this.data.pfNick) {
+        this.setData({ pfAvatar: cur.avatarUrl || '', pfNick: cur.nickName || '' });
+      }
+    });
   },
 
   onReady() {
@@ -82,6 +148,14 @@ Page({
 
   onShow() {
     this._hidden = false;
+    const p = gp.getLocalProfile() || {};
+    if ((p.avatarUrl || '') !== this.data.pfAvatar || (p.nickName || '') !== this.data.pfNick) {
+      this.setData({ pfAvatar: p.avatarUrl || '', pfNick: p.nickName || '' });
+    }
+    if (this.data.pfOpen) {
+      this.setData({ pfOpen: false });
+      this._setProfileLoopPaused(false);
+    }
     if (this._bridge) {
       try { this._bridge.setHidden(false); } catch (e) {}
       try { if (this._game) this._game.last = performance.now(); } catch (e) {}
@@ -91,6 +165,10 @@ Page({
   onHide() {
     this._hidden = true;
     this._touchId = null;
+    if (this.data.pfOpen) {
+      this.setData({ pfOpen: false });
+      this._setProfileLoopPaused(false);
+    }
     if (this._bridge) {
       try { this._bridge.setHidden(true); } catch (e) {}
     }
@@ -99,6 +177,13 @@ Page({
   onUnload() {
     this._unloaded = true;
     this._pageGen++;
+    if (typeof this._gpOff === 'function') { try { this._gpOff(); } catch (e) {} this._gpOff = null; }
+    (this._pfTimers || []).forEach(t => clearTimeout(t));
+    this._pfTimers = [];
+    this._profileLoopPaused = false;
+    this._pausedRafFn = null;
+    this._rankSubmitSeq = (this._rankSubmitSeq || 0) + 1;
+    this._rankFetchSeq = (this._rankFetchSeq || 0) + 1;
     this._teardownRuntime();
   },
 
@@ -106,7 +191,7 @@ Page({
     const st = this._game && this._game.stage;
     const q = st && st.xx ? '?stage=' + st.id : '';
     return {
-      title: '蟹蟹你 — 小螃蟹上岸跑酷番外',
+      title: '蟹蟹你 — 看你能跑多远！',
       path: '/packageCrab/pages/play/play' + q,
     };
   },
@@ -265,6 +350,7 @@ Page({
   // ---------------------------------------------------------------- RAF 驱动与看门狗
   _raf(fn) {
     if (this._unloaded) return 0;
+    if (this._profileLoopPaused) { this._pausedRafFn = fn; return 0; }
     const key = ++this._seq;
     const task = { fn, kind: 'timer', id: 0 };
     this._tasks[key] = task;
@@ -287,6 +373,7 @@ Page({
     const task = this._tasks[key];
     delete this._tasks[key];
     if (!task || this._unloaded) return;
+    if (this._profileLoopPaused) { this._pausedRafFn = task.fn; return; }
     this._rafCount++;
     try { task.fn(now); } catch (err) { console.error('[crab] frame err', err); }
   },
@@ -302,7 +389,7 @@ Page({
   },
 
   _watchdog() {
-    if (this._unloaded || this._hidden) return;
+    if (this._unloaded || this._hidden || this._profileLoopPaused) return;
     if (this._driver !== 'canvas') return;
     const now = Date.now();
     if (this._rafCount === this._wdLastCount && now - this._wdLastAt > 2500) {
@@ -351,7 +438,216 @@ Page({
   // ---------------------------------------------------------------- UI 回调桥
   _onUi(patch) {
     if (this._unloaded || !patch || typeof patch !== 'object') return;
+    if (patch.screen === 'run' && this.data.screen !== 'run') {
+      this._runSeq = (this._runSeq || 0) + 1;
+      this._overSeqDone = -1;
+      this._localRaw = rankApi.getLocalRuns();
+    }
+    if (patch.hud && patch.hud.mode === 'endless') {
+      const hint = this._rankHintFor(patch.hud);
+      if (hint !== this.data.rankHint) patch = Object.assign({}, patch, { rankHint: hint });
+      const now = Date.now();
+      if (!this._rankWarmAt || now - this._rankWarmAt > 45000) {
+        this._rankWarmAt = now;
+        this._warmRankCache();
+      }
+    } else if (patch.screen && patch.screen !== 'run' && this.data.rankHint) {
+      patch = Object.assign({}, patch, { rankHint: '' });
+    }
     try { this.setData(patch); } catch (e) {}
+    if (patch.screen === 'title' && !this._pfTitleChecked) {
+      this._pfTitleChecked = true;
+      const gen = this._pageGen;
+      setTimeout(() => {
+        if (this._unloaded || gen !== this._pageGen) return;
+        this._maybePromptCrabProfile();
+      }, 700);
+    }
+    if (patch.screen === 'over' && patch.over && patch.over.isEndless) {
+      if (this._overSeqDone !== (this._runSeq || 0)) {
+        this._overSeqDone = this._runSeq || 0;
+        this._handleEndlessOver(patch.over);
+      }
+    }
+  },
+
+  // ---------------------------------------------------------------- 里程榜
+  _decorateRow(r, meId) {
+    const rank = Math.max(0, Math.floor(Number(r.rank) || 0));
+    const nickname = String(r.nickname || '').trim() || '小螃蟹';
+    return {
+      id: r.id,
+      rank,
+      topClass: rank === 1 ? 'top1' : rank === 2 ? 'top2' : rank === 3 ? 'top3' : '',
+      nickname,
+      initial: nickname.slice(0, 1),
+      avatarUrl: absAvatar(r.avatar),
+      dist: Math.max(0, Math.floor(Number(r.dist) || 0)),
+      distText: fmtNum(r.dist),
+      scoreText: fmtNum(r.score || 0),
+      mine: !!(meId && r.id === meId),
+    };
+  },
+
+  _localRows(raw) {
+    return (raw || []).map((r, i) => ({
+      key: String(r.at || '') + '_' + i,
+      rank: i + 1,
+      topClass: i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : '',
+      label: (i === 0 ? '本机最远 · ' : '本机第 ' + (i + 1) + ' · ') + shortTime(r.at),
+      scoreText: fmtNum(r.score || 0),
+      distText: fmtNum(r.dist || 0),
+    }));
+  },
+
+  _rankHintFor(hud) {
+    const me = this._topMe;
+    if (!me || !me.rank) return '';
+    const dist = numFromText(hud && hud.distText);
+    if (me.rank <= 1) return '当前全服第 1 名 · 继续刷新纪录';
+    const ahead = (this._topList || []).find(x => x && x.rank === me.rank - 1);
+    if (!ahead) return '';
+    const gap = Math.max(1, Number(ahead.dist) - dist + 1);
+    return `再跑 ${fmtNum(gap)} 米可超越第 ${ahead.rank} 名`;
+  },
+
+  _warmRankCache() {
+    if (this._unloaded) return;
+    const gen = this._pageGen;
+    rankApi.fetchRank(100).then(res => {
+      if (!res || this._unloaded || gen !== this._pageGen) return;
+      this._topList = res.list || [];
+      this._topMe = res.me || null;
+      this._applyRankView(res);
+    }).catch(() => {});
+  },
+
+  _applyRankView(res) {
+    const me = res && res.me ? this._decorateRow(res.me, res.me.id) : null;
+    const meId = res && res.me ? res.me.id : 0;
+    const list = ((res && res.list) || []).map(r => this._decorateRow(r, meId));
+    const patch = { rankList: list, rankMe: me, rankTotal: (res && res.total) || 0 };
+    patch.rankMeText = me ? `全服第 ${me.rank} 名 · 最远 ${me.distText} m` : '';
+    this.setData(patch);
+  },
+
+  _loadGlobalRank() {
+    const seq = (this._rankFetchSeq || 0) + 1;
+    this._rankFetchSeq = seq;
+    const gen = this._pageGen;
+    this.setData({ rankLoading: true, rankErr: '' });
+    rankApi.fetchRank(100).then(res => {
+      if (this._unloaded || gen !== this._pageGen || seq !== this._rankFetchSeq) return null;
+      if (res) {
+        this._topList = res.list || [];
+        this._topMe = res.me || null;
+        this._applyRankView(res);
+        this.setData({ rankLoading: false, rankErr: '' });
+        return null;
+      }
+      return rankApi.fetchPublic().then(pub => {
+        if (this._unloaded || gen !== this._pageGen || seq !== this._rankFetchSeq) return;
+        if (pub) {
+          this._topList = pub.list || [];
+          this._applyRankView({ list: pub.list, me: null, total: pub.total });
+          this.setData({
+            rankLoading: false,
+            rankErr: '',
+            rankMeText: '公开榜单 · 登录后可查看我的名次与提交成绩',
+          });
+        } else {
+          this.setData({ rankLoading: false, rankErr: '网络不太顺，点右上角刷新再试', rankMeText: '' });
+        }
+      });
+    }).catch(() => {
+      if (!this._unloaded && gen === this._pageGen && seq === this._rankFetchSeq) {
+        this.setData({ rankLoading: false, rankErr: '网络不太顺，点右上角刷新再试' });
+      }
+    });
+  },
+
+  _handleEndlessOver(over) {
+    const dist = numFromText(over.distText);
+    const score = numFromText(over.scoreText);
+    if (dist <= 0) {
+      const o = curOverSafe(this);
+      if (o) { o.rankText = '点我查看全服里程榜与本地纪录'; this.setData({ over: o }); }
+      return;
+    }
+    this._localRaw = rankApi.saveLocalRun({ dist, score, cause: over.title });
+    if (this.data.rankTab === 'local' || this.data.localRuns.length) {
+      this.setData({ localRuns: this._localRows(this._localRaw) });
+    }
+    const seq = (this._rankSubmitSeq || 0) + 1;
+    this._rankSubmitSeq = seq;
+    const gen = this._pageGen;
+    const curOver = () => {
+      const o = this.data.over;
+      return o && o.isEndless ? Object.assign({}, o) : null;
+    };
+    const o0 = curOver();
+    if (o0) { o0.rankText = '正在提交全服里程榜…'; this.setData({ over: o0 }); }
+    rankApi.ensureIdentity();
+    rankApi.submitScore({ dist, score, cause: over.title }).then(res => {
+      if (this._unloaded || gen !== this._pageGen || seq !== this._rankSubmitSeq) return;
+      const o = curOver();
+      if (o) {
+        if (res && res.rank) {
+          let txt = `全服第 ${res.rank} 名`;
+          if (res.rankDelta > 0) txt += ` · 前进 ${res.rankDelta} 名`;
+          if (res.total) txt += `（共 ${fmtNum(res.total)} 人）`;
+          o.rankText = txt;
+        } else {
+          o.rankText = '暂未连上全服榜 · 已存本地纪录，点开查看';
+        }
+        this.setData({ over: o });
+      }
+      if (res) this._warmRankCache();
+    }).catch(() => {
+      if (this._unloaded || gen !== this._pageGen || seq !== this._rankSubmitSeq) return;
+      const o = curOver();
+      if (o) { o.rankText = '暂未连上全服榜 · 已存本地纪录，点开查看'; this.setData({ over: o }); }
+    });
+  },
+
+  btnRank() {
+    this._uiCall('click');
+    const patch = { rankShow: true, rankTab: 'global' };
+    if (this.data.localRuns.length || this.data.rankTab === 'local') patch.localRuns = this._localRows(this._localRaw.length ? this._localRaw : rankApi.getLocalRuns());
+    this.setData(patch);
+    this._loadGlobalRank();
+  },
+
+  btnCloseRank() {
+    this.setData({ rankShow: false });
+  },
+
+  btnRefreshRank() {
+    if (this.data.rankTab === 'local') {
+      this._localRaw = rankApi.getLocalRuns();
+      this.setData({ localRuns: this._localRows(this._localRaw) });
+      return;
+    }
+    this._loadGlobalRank();
+  },
+
+  onRankTab(e) {
+    const tab = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.tab;
+    if (tab !== 'global' && tab !== 'local') return;
+    this._uiCall('click');
+    if (tab === 'local') {
+      this._localRaw = rankApi.getLocalRuns();
+      this.setData({ rankTab: 'local', localRuns: this._localRows(this._localRaw) });
+    } else {
+      this.setData({ rankTab: 'global' });
+      this._loadGlobalRank();
+    }
+  },
+
+  btnRankGo() {
+    this.setData({ rankShow: false });
+    this._uiCall('click');
+    this._uiCall('endless');
   },
 
   _uiCall(k, ...args) {
@@ -361,7 +657,7 @@ Page({
 
   // ---------------------------------------------------------------- 触摸手势转发
   onTouchStart(e) {
-    if (this.data.screen !== 'run' || !this._bridge) return;
+    if (this.data.pfOpen || this._profileLoopPaused || this.data.screen !== 'run' || !this._bridge) return;
     const t = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]);
     if (!t) return;
     this._touchId = t.identifier !== undefined ? t.identifier : 0;
@@ -369,7 +665,7 @@ Page({
   },
 
   onTouchMove(e) {
-    if (this.data.screen !== 'run' || !this._bridge || this._touchId === null) return;
+    if (this.data.pfOpen || this._profileLoopPaused || this.data.screen !== 'run' || !this._bridge || this._touchId === null) return;
     const list = e.changedTouches || e.touches || [];
     for (let i = 0; i < list.length; i++) {
       const t = list[i], id = t.identifier !== undefined ? t.identifier : 0;
@@ -393,7 +689,67 @@ Page({
 
   // ---------------------------------------------------------------- 面板按钮
   btnStart() { this._uiCall('click'); this._uiCall('start'); },
-  btnEndless() { this._uiCall('click'); this._uiCall('endless'); },
+  // ---------------------------------------------------------------- 全局头像昵称（可跳过，填一次全局同步）
+  openProfileSheet() {
+    this._uiCall('click');
+    if (this.data.pfOpen) return;
+    this.setData({ pfOpen: true });
+    this._setProfileLoopPaused(true);
+  },
+
+  onPfSheetOpenChange(e) {
+    const open = !!(e && e.detail && e.detail.open);
+    if (!open && this.data.pfOpen) this.setData({ pfOpen: false });
+    this._setProfileLoopPaused(open);
+  },
+
+  onPfSheetClose() {
+    if (this.data.pfOpen) this.setData({ pfOpen: false });
+    this._setProfileLoopPaused(false);
+    this._afterProfileSaved(false);
+  },
+
+  onPfSheetSaved() {
+    if (this.data.pfOpen) this.setData({ pfOpen: false });
+    this._setProfileLoopPaused(false);
+    this._afterProfileSaved(true);
+  },
+
+  _afterProfileSaved(changed) {
+    try { rankApi.ensureIdentity(); } catch (e) {}
+    if (changed && this.data.rankTab === 'global') {
+      this._loadGlobalRank();
+      (this._pfTimers || []).push(setTimeout(() => {
+        if (!this._unloaded && this.data.rankShow && this.data.rankTab === 'global') this._loadGlobalRank();
+      }, 2500));
+    }
+  },
+
+  _maybePromptCrabProfile() {
+    try {
+      const local = gp.getLocalProfile();
+      if (gp.isComplete(local)) {
+        try { rankApi.ensureIdentity(); } catch (e) {}
+        return;
+      }
+      if (this.data.pfOpen || this._unloaded || this._hidden) return;
+      this.setData({ pfOpen: true });
+      this._setProfileLoopPaused(true);
+    } catch (e) {}
+  },
+
+  _setProfileLoopPaused(pausing) {
+    this._profileLoopPaused = !!pausing;
+    if (pausing) return;
+    const held = this._pausedRafFn;
+    this._pausedRafFn = null;
+    this._wdLastAt = Date.now();
+    this._wdLastCount = this._rafCount;
+    try { if (this._game) this._game.last = performance.now(); } catch (e) {}
+    if (held && !this._unloaded) this._raf(held);
+  },
+
+  btnEndless() { this.setData({ rankShow: false }); this._uiCall('click'); this._uiCall('endless'); },
   btnPlayCoast(e) {
     const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
     if (id) { this._uiCall('click'); this._uiCall('play', id); }
@@ -406,7 +762,7 @@ Page({
 
   btnPause() { this._uiCall('pause'); },
   btnResume() { this._uiCall('resume'); },
-  btnAgain() { this._uiCall('again'); },
+  btnAgain() { this.setData({ rankShow: false }); this._uiCall('again'); },
   btnHome() {
     if (this.data.screen === 'over' && this.data.over && this.data.over.hasStage) this._uiCall('map');
     else if (this.data.screen === 'win' && this.data.win && this.data.win.hasStage) this._uiCall('map');
@@ -444,4 +800,4 @@ Page({
     const key = e.currentTarget.dataset.key;
     if (this._ui && this._ui.upgrade) this._ui.upgrade(key);
   },
-});
+}));

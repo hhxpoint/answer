@@ -4,7 +4,7 @@ var metrics = require('../../utils/audio-metrics.js');
 
 var CHECKS_FALLBACK = ['元音读饱满、尾音不吞掉', '意群停顿位置与原声一致', '重读词清晰突出'];
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     itemId: '',
     mode: 'shadow',
@@ -26,6 +26,13 @@ Page({
     origDurationText: '',
     compareResult: null,
     abPlaying: '',
+    origWaveActive: false,
+    myWaveActive: false,
+    origProgress: 0,
+    myProgress: 0,
+    origTimeText: '0.0s',
+    myTimeText: '0.0s',
+    waveModeLabel: '待机 · 点击波形任意位置试播',
     checks: [],
     checkedIdx: [],
     history: [],
@@ -44,11 +51,32 @@ Page({
     this._origLocal = '';
     this._recTimer = null;
     this._recStartMs = 0;
+    this._waveTimer = null;
+    this._origPlaying = false;
+    this._myPlaying = false;
+    this._canPlayOrig = false;
+    this._canPlayMine = false;
+    this._origSegStart = 0;
+    this._origSegEnd = 0;
+    this._origPlayStartMs = 0;
+    this._myPlayStartMs = 0;
+    this._myOffsetSec = 0;
+    this._myDurSec = 0;
+    this._abPhase = '';
     this._unloaded = false;
     this.initPlayers();
     this.initRecorder();
     this.setData({ itemId: itemId, mode: mode });
     this.loadData(cueIdx);
+  },
+
+  onShow: function () {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+  },
+
+  onHide: function () {
+    this.stopAllAudio();
+    this.stopWaveTimer();
   },
 
   initPlayers: function () {
@@ -58,28 +86,88 @@ Page({
     this.myAudio = wx.createInnerAudioContext();
     this.myAudio.obeyMuteSwitch = false;
 
+    this.origAudio.onCanplay(function () {
+      that._canPlayOrig = true;
+      if (that._pendingOrigSeek != null) {
+        try { that.origAudio.seek(that._pendingOrigSeek); } catch (e) {}
+        that._pendingOrigSeek = null;
+      }
+      if (that.data.mode === 'full' && that.origAudio.duration > 0) {
+        that._origSegEnd = that.origAudio.duration;
+      }
+    });
+    this.origAudio.onPlay(function () {
+      that._origPlaying = true;
+      that.updateWaveState();
+    });
+    this.origAudio.onPause(function () {
+      that._origPlaying = false;
+      if (!that._abPending && !that._myPlaying && that._abPhase !== 'B') that.setData({ abPlaying: '' });
+      that.updateWaveState();
+    });
+    this.origAudio.onStop(function () {
+      that._origPlaying = false;
+      that.updateWaveState();
+    });
     this.origAudio.onTimeUpdate(function () {
       if (that._segMode && that.origAudio.currentTime >= that._segEnd) {
         that.origAudio.pause();
-        that.setData({ abPlaying: '' });
-        if (that._abPending && that.data.myAudio) {
+        if (that._abPending && that.myAudio) {
           var rec = that.data.mode === 'shadow' ? that._shadowRec : that._currentFullRec;
           if (rec && rec.path) {
             that._abPending = false;
+            that._abPhase = 'B';
+            that.setData({ abPlaying: 'mine' });
+            that.updateWaveState();
             setTimeout(function () { that.playMyAudio(); }, 260);
+            return;
           }
         }
+        that.setData({ abPlaying: '' });
+        that.updateWaveState();
       }
     });
     this.origAudio.onEnded(function () {
-      that.setData({ abPlaying: '' });
+      that._origPlaying = false;
       if (that._abPending) {
         that._abPending = false;
+        that._abPhase = 'B';
+        that.setData({ abPlaying: 'mine' });
+        that.updateWaveState();
         setTimeout(function () { that.playMyAudio(); }, 260);
+      } else {
+        that.setData({ abPlaying: '', origProgress: that.data.mode === 'full' ? 100 : that.data.origProgress });
+        that.updateWaveState();
       }
     });
-    this.myAudio.onEnded(function () { that.setData({ abPlaying: '' }); });
-    this.myAudio.onStop(function () { that.setData({ abPlaying: '' }); });
+
+    this.myAudio.onCanplay(function () {
+      that._canPlayMine = true;
+      if (that._pendingMineSeek != null) {
+        try { that.myAudio.seek(that._pendingMineSeek); } catch (e) {}
+        that._pendingMineSeek = null;
+      }
+    });
+    this.myAudio.onPlay(function () {
+      that._myPlaying = true;
+      that.updateWaveState();
+    });
+    this.myAudio.onPause(function () {
+      that._myPlaying = false;
+      if (!that._origPlaying && that._abPhase !== 'A') that.setData({ abPlaying: '' });
+      that.updateWaveState();
+    });
+    this.myAudio.onEnded(function () {
+      that._myPlaying = false;
+      that._abPhase = '';
+      that.setData({ abPlaying: '', myProgress: 100 });
+      that.updateWaveState();
+    });
+    this.myAudio.onStop(function () {
+      that._myPlaying = false;
+      if (!that._origPlaying) that.setData({ abPlaying: '' });
+      that.updateWaveState();
+    });
   },
 
   initRecorder: function () {
@@ -89,8 +177,9 @@ Page({
     rm.onStart(function () {
       if (that._unloaded) return;
       that._recStartMs = Date.now();
-      that.setData({ recording: true, recSecondsText: '00:00', abPlaying: '' });
       that.stopAllAudio();
+      that.setData({ recording: true, recSecondsText: '00:00', abPlaying: '' });
+      that.updateWaveState();
       that._recTimer = setInterval(function () {
         var sec = (Date.now() - that._recStartMs) / 1000;
         that.setData({ recSecondsText: metrics.formatTime(sec) });
@@ -101,6 +190,7 @@ Page({
       if (that._unloaded) return;
       var fallbackDur = (Date.now() - that._recStartMs) / 1000;
       that.setData({ recording: false });
+      that.updateWaveState();
       var dur = Number(res && res.duration ? res.duration / 1000 : fallbackDur) || fallbackDur;
       var savedPath = store.persistRecordingFile(res.tempFilePath, that._itemId + '-' + that.data.mode + '-' + that.data.cueIdx);
       that.handleRecorded(savedPath, dur);
@@ -109,6 +199,7 @@ Page({
       clearInterval(that._recTimer);
       if (that._unloaded) return;
       that.setData({ recording: false });
+      that.updateWaveState();
       var msg = (err && err.errMsg) || '录音失败';
       if (msg.indexOf('auth') >= 0 || msg.indexOf('permission') >= 0) {
         wx.showModal({ title: '需要麦克风权限', content: '请在设置中允许麦克风权限，录音只存本机不上传。', showCancel: false });
@@ -220,7 +311,13 @@ Page({
     var m = e.currentTarget.dataset.mode;
     if (m === this.data.mode) return;
     this.stopAllAudio();
-    this.setData({ mode: m, abPlaying: '' });
+    this.setData({
+      mode: m, abPlaying: '',
+      origProgress: 0, myProgress: 0, origTimeText: '0.0s', myTimeText: '0.0s',
+      waveModeLabel: '待机 · 点击波形任意位置试播'
+    });
+    this._origSegStart = 0;
+    this._origSegEnd = 0;
     this.refreshCueState();
     this.computeOrigEnvelope();
   },
@@ -229,7 +326,10 @@ Page({
     var idx = Number(e.currentTarget.dataset.idx);
     if (isNaN(idx)) return;
     this.stopAllAudio();
-    this.setData({ cueIdx: idx, abPlaying: '' });
+    this.setData({
+      cueIdx: idx, abPlaying: '',
+      origProgress: 0, myProgress: 0, origTimeText: '0.0s', myTimeText: '0.0s'
+    });
     this.refreshCueState();
   },
 
@@ -250,12 +350,34 @@ Page({
 
   onToggleZh: function () { this.setData({ showZh: !this.data.showZh }); },
 
+  seekOrigTo: function (sec) {
+    var t = Math.max(0, Number(sec) || 0);
+    if (this._canPlayOrig) {
+      try { this.origAudio.seek(t); } catch (e) { this._pendingOrigSeek = t; }
+    } else {
+      this._pendingOrigSeek = t;
+    }
+  },
+
+  seekMineTo: function (sec) {
+    var t = Math.max(0, Number(sec) || 0);
+    if (this._canPlayMine) {
+      try { this.myAudio.seek(t); } catch (e) { this._pendingMineSeek = t; }
+    } else {
+      this._pendingMineSeek = t;
+    }
+  },
+
   stopAllAudio: function () {
     this._segMode = false;
     this._abPending = false;
+    this._abPhase = '';
+    this._origPlaying = false;
+    this._myPlaying = false;
     try { this.origAudio.pause(); } catch (e) {}
     try { this.myAudio.pause(); } catch (e) {}
     this.setData({ abPlaying: '' });
+    this.updateWaveState();
   },
 
   onPlayOrig: function () {
@@ -268,21 +390,29 @@ Page({
     if (this._origLocal && this.origAudio.src !== this._origLocal && this._origLocal.indexOf('http') !== 0) {
       this.origAudio.src = this._origLocal;
     }
+    try { this.myAudio.pause(); } catch (e) {}
     this._segMode = true;
     this._segEnd = cue.end + 0.2;
+    this._origSegStart = Math.max(0, cue.start - 0.05);
+    this._origSegEnd = this._segEnd;
     this._abPending = !!chainNext;
+    this._abPhase = chainNext ? 'A' : '';
     var that = this;
     var rate = this.data.rate;
     this.origAudio.playbackRate = rate;
+    var dest = this._origSegStart;
+    this._origPlayStartMs = Date.now();
     if (this.origAudio.src) {
       try { this.origAudio.stop(); } catch (e) {}
       setTimeout(function () {
         if (that._unloaded) return;
-        that.origAudio.seek(Math.max(0, cue.start - 0.05));
+        that._origPlayStartMs = Date.now();
+        that.seekOrigTo(dest);
         that.origAudio.play();
       }, 60);
     }
-    this.setData({ abPlaying: chainNext ? 'ab' : 'orig' });
+    this.setData({ abPlaying: chainNext ? 'ab' : 'orig', origProgress: 0, origTimeText: '0.0s' });
+    this.updateWaveState();
   },
 
   playMyAudio: function () {
@@ -292,23 +422,45 @@ Page({
       return;
     }
     var that = this;
+    if (this._abPhase !== 'B') this._abPhase = '';
     this._segMode = false;
+    this._abPending = false;
     try { this.origAudio.pause(); } catch (e) {}
+    try { this.myAudio.stop(); } catch (e) {}
     this.myAudio.src = rec.path;
     this.myAudio.playbackRate = 1.0;
+    this._myDurSec = Number(rec.durationSec) || 3;
+    this._myOffsetSec = 0;
+    this._myPlayStartMs = Date.now();
     setTimeout(function () {
-      if (!that._unloaded) that.myAudio.play();
+      if (!that._unloaded) {
+        that._myPlayStartMs = Date.now();
+        that.myAudio.play();
+      }
     }, 40);
-    this.setData({ abPlaying: 'mine' });
+    this.setData({ abPlaying: 'mine', myProgress: 0, myTimeText: '0.0s' });
+    this.updateWaveState();
   },
 
   playFullOrig: function () {
     this._segMode = false;
     this._abPending = false;
-    this.origAudio.seek(0);
+    this._abPhase = '';
+    try { this.myAudio.pause(); } catch (e) {}
+    try { this.origAudio.stop(); } catch (e) {}
+    this._origSegStart = 0;
+    this._origSegEnd = Number(this.origAudio.duration) || (this._summary && Number(this._summary.duration)) || 60;
+    this._origPlayStartMs = Date.now();
     this.origAudio.playbackRate = this.data.rate;
-    this.origAudio.play();
-    this.setData({ abPlaying: 'orig' });
+    var that = this;
+    setTimeout(function () {
+      if (that._unloaded) return;
+      that._origPlayStartMs = Date.now();
+      that.seekOrigTo(0);
+      that.origAudio.play();
+    }, 40);
+    this.setData({ abPlaying: 'orig', origProgress: 0, origTimeText: '0.0s' });
+    this.updateWaveState();
   },
 
   onABCompare: function () {
@@ -319,15 +471,163 @@ Page({
     }
     if (this.data.mode === 'shadow') this.playOrigSegment(true);
     else {
-      var that = this;
       this._segMode = true;
       this._segEnd = (this._summary && this._summary.duration) || 9999;
       this._abPending = true;
+      this._abPhase = 'A';
+      this._origSegStart = 0;
+      this._origSegEnd = this._segEnd;
+      this._origPlayStartMs = Date.now();
       this.origAudio.seek(0);
       this.origAudio.playbackRate = this.data.rate;
       this.origAudio.play();
-      this.setData({ abPlaying: 'ab' });
+      this.setData({ abPlaying: 'ab', origProgress: 0, origTimeText: '0.0s' });
+      this.updateWaveState();
     }
+  },
+
+  onWaveSeek: function (e) {
+    if (this.data.recording) {
+      wx.showToast({ title: '录音中，停止后再试播', icon: 'none' });
+      return;
+    }
+    var ratio = Math.max(0, Math.min(1, Number(e.detail && e.detail.ratio) || 0));
+    var tone = (e.detail && e.detail.tone) || (e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.target) || 'orig';
+
+    if (tone === 'orig') {
+      var start = 0;
+      var end = Number(this.origAudio.duration) || (this._summary && Number(this._summary.duration)) || 60;
+      var isSeg = this.data.mode === 'shadow' && !!this.data.cue;
+      if (isSeg) {
+        start = Math.max(0, this.data.cue.start - 0.05);
+        end = this.data.cue.end + 0.2;
+      }
+      var span = Math.max(0.2, end - start);
+      var dest = start + ratio * span;
+      var rate = this.data.rate || 1;
+      try { this.myAudio.pause(); } catch (e) {}
+      try { this.origAudio.pause(); } catch (e2) {}
+      this._segMode = isSeg;
+      this._segEnd = end;
+      this._abPending = false;
+      this._abPhase = '';
+      this._origSegStart = start;
+      this._origSegEnd = end;
+      this._origPlayStartMs = Date.now() - (ratio * span * 1000) / rate;
+      this.seekOrigTo(dest);
+      this.origAudio.play();
+      this.setData({
+        abPlaying: 'orig',
+        origProgress: Math.round(ratio * 1000) / 10,
+        origTimeText: (ratio * span).toFixed(1) + 's'
+      });
+      this.updateWaveState();
+    } else {
+      var rec = this.data.mode === 'shadow' ? this._shadowRec : this._currentFullRec;
+      if (!rec || !rec.path) {
+        wx.showToast({ title: '请先录音', icon: 'none' });
+        return;
+      }
+      var dur = Number(rec.durationSec) || Number(this.myAudio.duration) || 3;
+      var mdest = ratio * dur;
+      try { this.origAudio.pause(); } catch (e3) {}
+      try { this.myAudio.pause(); } catch (e4) {}
+      this._segMode = false;
+      this._abPending = false;
+      this._abPhase = '';
+      this._myDurSec = dur;
+      this._myOffsetSec = mdest;
+      this._myPlayStartMs = Date.now();
+      if (this.myAudio.src !== rec.path) this.myAudio.src = rec.path;
+      this.myAudio.playbackRate = 1.0;
+      this.seekMineTo(mdest);
+      this.myAudio.play();
+      this.setData({
+        abPlaying: 'mine',
+        myProgress: Math.round(ratio * 1000) / 10,
+        myTimeText: mdest.toFixed(1) + 's'
+      });
+      this.updateWaveState();
+    }
+  },
+
+  updateWaveState: function () {
+    if (this._unloaded) return;
+    var rec = !!this.data.recording;
+    var origAct = !!this._origPlaying && !rec;
+    var myAct = !!this._myPlaying && !rec;
+    var label = '待机 · 点击波形任意位置试播';
+    if (rec) label = 'REC · 正在实时采录你的声纹';
+    else if (this._abPhase === 'B' && myAct) label = 'A/B 对比 · 当前播放 B 我的录音';
+    else if (this._abPhase === 'A' && origAct) label = 'A/B 对比 · 当前播放 A 原声';
+    else if (this._abPhase === 'B' && !origAct && !myAct) label = 'A/B 对比 · 即将切入 B 我的录音';
+    else if (origAct) label = '原声播放中 · 朱砂游标随节奏推进';
+    else if (myAct) label = '我的录音回放中 · 与原声逐柱对照';
+    else if (this.data.origProgress > 0 || this.data.myProgress > 0) label = '已暂停 · 点击波形可从新位置继续';
+
+    var patch = {};
+    if (this.data.origWaveActive !== origAct) patch.origWaveActive = origAct;
+    if (this.data.myWaveActive !== myAct) patch.myWaveActive = myAct;
+    if (this.data.waveModeLabel !== label) patch.waveModeLabel = label;
+    if (Object.keys(patch).length) this.setData(patch);
+
+    if (origAct || myAct) this.startWaveTimer();
+    else {
+      this.stopWaveTimer();
+      this.updateWaveProgress(true);
+    }
+  },
+
+  startWaveTimer: function () {
+    var that = this;
+    if (this._waveTimer) return;
+    this.updateWaveProgress(false);
+    this._waveTimer = setInterval(function () {
+      that.updateWaveProgress(false);
+    }, 100);
+  },
+
+  stopWaveTimer: function () {
+    if (this._waveTimer) {
+      clearInterval(this._waveTimer);
+      this._waveTimer = null;
+    }
+  },
+
+  updateWaveProgress: function (force) {
+    if (this._unloaded) return;
+    var patch = {};
+    if (this.data.mode === 'full' && this.origAudio.duration > 0) {
+      this._origSegEnd = this.origAudio.duration;
+    }
+    if (this._origPlaying || (force && this.data.origProgress > 0)) {
+      var segStart = this._origSegStart || 0;
+      var segEnd = this._origSegEnd || (segStart + 5);
+      var span = Math.max(0.2, segEnd - segStart);
+      var rate = this.data.rate || 1;
+      var ct = Number(this.origAudio.currentTime) || 0;
+      var est = segStart + ((Date.now() - this._origPlayStartMs) / 1000) * rate;
+      var pos = (ct > segStart - 0.25 && ct > 0.01) ? ct : est;
+      if (pos < segStart) pos = segStart;
+      if (pos > segEnd) pos = segEnd;
+      var pct = Math.max(0, Math.min(100, Math.round(((pos - segStart) / span) * 1000) / 10));
+      if (Math.abs(pct - this.data.origProgress) >= 0.4 || force) patch.origProgress = pct;
+      var tTxt = Math.max(0, pos - segStart).toFixed(1) + 's';
+      if (tTxt !== this.data.origTimeText) patch.origTimeText = tTxt;
+    }
+    if (this._myPlaying || (force && this.data.myProgress > 0)) {
+      var mdur = this._myDurSec || Number(this.myAudio.duration) || 3;
+      var mct = Number(this.myAudio.currentTime) || 0;
+      var mEst = this._myOffsetSec + (Date.now() - this._myPlayStartMs) / 1000;
+      var mpos = mct > 0.01 ? mct : mEst;
+      if (mpos < this._myOffsetSec - 0.3) mpos = mEst;
+      if (mpos > mdur) mpos = mdur;
+      var mpct = Math.max(0, Math.min(100, Math.round((mpos / mdur) * 1000) / 10));
+      if (Math.abs(mpct - this.data.myProgress) >= 0.4 || force) patch.myProgress = mpct;
+      var mtTxt = Math.max(0, mpos).toFixed(1) + 's';
+      if (mtTxt !== this.data.myTimeText) patch.myTimeText = mtTxt;
+    }
+    if (Object.keys(patch).length) this.setData(patch);
   },
 
   onToggleRecord: function () {
@@ -335,6 +635,7 @@ Page({
     if (this.data.recording) {
       try { this.rm.stop(); } catch (e) {}
       this.setData({ recording: false });
+      this.updateWaveState();
       clearInterval(this._recTimer);
       return;
     }
@@ -440,10 +741,17 @@ Page({
     var h = this.data.history[idx];
     if (!h || !h.path) return;
     this._segMode = false;
+    this._abPending = false;
+    this._abPhase = '';
     try { this.origAudio.pause(); } catch (e2) {}
+    try { this.myAudio.stop(); } catch (e3) {}
+    this._myDurSec = Number(h.durationSec) || 3;
+    this._myOffsetSec = 0;
+    this._myPlayStartMs = Date.now();
     this.myAudio.src = h.path;
     this.myAudio.play();
-    this.setData({ abPlaying: 'mine' });
+    this.setData({ abPlaying: 'mine', myProgress: 0, myTimeText: '0.0s' });
+    this.updateWaveState();
   },
 
   deleteHistoryItem: function (e) {
@@ -471,10 +779,11 @@ Page({
   onUnload: function () {
     this._unloaded = true;
     clearInterval(this._recTimer);
+    this.stopWaveTimer();
     this._segMode = false;
     this._abPending = false;
     if (this.data.recording) { try { this.rm.stop(); } catch (e) {} }
     try { if (this.origAudio) this.origAudio.destroy(); } catch (e) {}
     try { if (this.myAudio) this.myAudio.destroy(); } catch (e) {}
   }
-});
+}));

@@ -75,7 +75,7 @@ function briefErr(e) {
   }
 }
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     loading: true,
     pct: 0,
@@ -122,9 +122,7 @@ Page({
     pfOpen: false,
     pfAvatar: '',
     pfNick: '',
-    pfSaving: false,
-    pfTip: '',
-    pfPadBottom: 0, // 键盘弹出时给卡片让位的高度（px）
+    pfChipShow: false,
   },
 
   // ---------------------------------------------------------------- 生命周期
@@ -191,19 +189,35 @@ Page({
         wx.showShareMenu({ withShareTicket: false, menus: ['shareAppMessage', 'shareTimeline'] });
       }
     } catch (e) { /* 默认菜单仍可转发给朋友 */ }
+    const initP = gp.getLocalProfile() || {};
+    this.setData({ pfAvatar: initP.avatarUrl || '', pfNick: initP.nickName || '' });
+    this._gpOff = gp.subscribe((p) => {
+      if (this._pageUnloaded) return;
+      const cur = p || gp.getLocalProfile() || {};
+      const av = cur.avatarUrl || '', nk = cur.nickName || '';
+      if (av !== this.data.pfAvatar || nk !== this.data.pfNick) this.setData({ pfAvatar: av, pfNick: nk });
+    });
     this.boot();
   },
 
   onHide() {
+    if (this.data.pfOpen) {
+      this.setData({ pfOpen: false });
+      this._pauseGameForProfile(false);
+    }
     // 切后台：通知 platform → createApp 内部会 game.pause()（音频随之挂起）
     if (this._onVisibilityFn) this._onVisibilityFn(false);
   },
 
   onShow() {
+    this._pageUnloaded = false;
+    this._refreshPfIdentity();
     if (this._onVisibilityFn) this._onVisibilityFn(true);
   },
 
   onUnload() {
+    this._pageUnloaded = true;
+    if (typeof this._gpOff === 'function') { try { this._gpOff(); } catch (e) {} this._gpOff = null; }
     this._pageGen++;
     this._loopGen++;
     if (this._tick) clearInterval(this._tick);
@@ -257,13 +271,10 @@ Page({
     const gen = ++this._pageGen;
     this._done = false;
     this._pct = 0;
+    this._pauseGameForProfile(false);
     this._pfAsked = false;
-    this._pfPaused = false; // 重试前若卡在浮层挂起态，这里全部复位
-    this._pfResumeNeeded = false;
-    this._pfPausedByGate = false;
     this._pfAvatarFails = 0;
     this._pfAvatarGotSinceTap = false;
-    if (this._pfAvatarTapTimer) { clearTimeout(this._pfAvatarTapTimer); this._pfAvatarTapTimer = 0; }
     this._qLog = [];
     this.setData({
       loading: true, pct: 0, stage: '读取画布', detail: '定位 <canvas type="webgl">',
@@ -639,6 +650,7 @@ Page({
     } else if (this.data.showDiag && now - this._diagAt > 600) {
       this._refreshDiag();
     }
+    this._syncPfChip();
   },
 
   _finish(force) {
@@ -653,56 +665,75 @@ Page({
     }, force ? 200 : 380);
   },
 
-  // ---------------------------------------------------------------- 首次进入：微信头像 / 昵称
-  // 画面已画好、还没出发之前的硬门禁：本地没有完整资料（个人中心 / 欢迎页都没留过）就必须在这里留一次，
-  // 不留进不了游戏（完整覆盖层盖住画布 = 挡住「轻触出发」），没有跳过入口。
-  // 唯一不弹的情况：服务端已有完整资料（换机 / 重装），后台问一次后悄悄收起，不必重填。
-  // 存的还是全局那一份资料，个人中心 / 小火苗 / 里程榜读的都是它，同步走 global-profile 同一条链路。
+  // ---------------------------------------------------------------- 首次进入：微信头像 / 昵称（软提示，绝不锁人）
+  // 本地或个人中心已填过 → 不再弹；弹了也能一键跳过 / 右上角关闭；保存即刻本地生效关浮层，后台静默上服务器。
   _maybeAskProfile() {
     if (this._pfAsked) return;
     this._pfAsked = true;
     try {
-      if (this.data.failed) return; // 画面都没画出来，谈不上进游戏（失败页只有重试）
-      if (this._params.start || this._params.autoplay) return; // 仅调试/演示参数：自动开跑的场景不拦
+      if (this.data.failed) return;
+      const params = this._params || {};
+      if (params.start || params.autoplay) return;
       const p = gp.getLocalProfile();
-      if (gp.isComplete(p)) return; // 已经留过头像和昵称
-      this._pfTouched = false;
-      this.setData({
-        pfOpen: true,
-        pfAvatar: (p && p.avatarUrl) || '',
-        pfNick: (p && p.nickName) || '',
-        pfTip: '',
-        pfSaving: false,
-      });
-      // 浮层弹出后把游戏暂停：头像/昵称是原生弹层（选择面板、键盘），
-      // 底下 WebGL 循环还在全速渲染时，部分机型上原生弹层会点不动/不弹出——
-      // 这正是「点头像没反应」的主因。暂停后画布静止，原生层才能稳定接管。
+      if (gp.isComplete(p)) { this._refreshPfIdentity(); return; }
+      this.setData({ pfOpen: true });
       this._pauseGameForProfile(true);
-      // 隐私预检：chooseAvatar / nickname 输入属隐私接口。未授权时点击会**静默失败**
-      // （只有控制台报 chooseAvatar:fail privacy api scope...），用户看到的就是「没反应」。
-      // 在浮层出现时就引导一次授权，把失败消灭在点击之前；不支持隐私接口的老基础库直接跳过。
-      this._ensurePrivacyAuthorized();
-      // 本地没有不代表服务端没有（换机 / 重装）：后台问一次，服务端有完整资料就悄悄收掉浮层
-      const gen = this._pageGen;
-      gp.syncFromServer()
-        .then((p2) => {
-          if (gen !== this._pageGen || this._pfTouched) return;
-          if (gp.isComplete(p2)) {
-            this._pauseGameForProfile(false);
-            this.setData({ pfOpen: false, pfAvatar: p2.avatarUrl, pfNick: p2.nickName });
-          }
-        })
-        .catch(() => {});
     } catch (e) {
       this._pushErr('profile ask', briefErr(e));
     }
   },
 
-  /** 浮层期间的渲染控制：打开时暂停游戏 + 挂起帧循环，关闭时全部恢复 */
+  openProfileSheet() {
+    if (this.data.pfOpen) return;
+    this._refreshPfIdentity();
+    this.setData({ pfOpen: true });
+    this._pauseGameForProfile(true);
+  },
+
+  onPfSheetOpenChange(e) {
+    this._pauseGameForProfile(!!(e && e.detail && e.detail.open));
+  },
+
+  onPfSheetClose() {
+    this._pauseGameForProfile(false);
+    if (this.data.pfOpen) this.setData({ pfOpen: false });
+    this._refreshPfIdentity();
+    try { rankApi.ensureIdentity(); } catch (e) {}
+  },
+
+  onPfSheetSaved(e) {
+    this._pauseGameForProfile(false);
+    if (this.data.pfOpen) this.setData({ pfOpen: false });
+    this._refreshPfIdentity();
+    try { rankApi.ensureIdentity(); } catch (e) {}
+    if (this.data.rankOpen && this.data.barShow) {
+      this.setData({ rankOpen: false });
+      this.openRank();
+    }
+  },
+
+  _refreshPfIdentity() {
+    const p = gp.getLocalProfile() || {};
+    const patch = {};
+    if ((p.avatarUrl || '') !== this.data.pfAvatar) patch.pfAvatar = p.avatarUrl || '';
+    if ((p.nickName || '') !== this.data.pfNick) patch.pfNick = p.nickName || '';
+    if (Object.keys(patch).length) this.setData(patch);
+    this._syncPfChip();
+  },
+
+  _syncPfChip() {
+    let st = '';
+    try { st = (this._app && this._app.game && this._app.game.state) || ''; } catch (e) {}
+    const show = !this.data.loading && !this.data.failed && !this.data.barShow && !this.data.rankOpen && !this.data.pfOpen &&
+      (st === 'title' || st === 'over' || st === 'ready' || st === 'pause');
+    if (show !== this.data.pfChipShow) this.setData({ pfChipShow: show });
+  },
+
   _pauseGameForProfile(pausing) {
     try {
       if (this._pfPaused === pausing) return;
       this._pfPaused = pausing;
+      if (pausing) this._pfResumeNeeded = true;
       const app = this._app;
       const game = app && app.game;
       if (pausing) {
@@ -729,178 +760,6 @@ Page({
     } catch (e) {
       this._pushErr('profile pause', briefErr(e));
     }
-  },
-
-  /**
-   * 隐私授权预检（浮层弹出时调用一次）：
-   * - 用户已同意过 → 什么都不做；
-   * - 需要弹授权 → requirePrivacyAuthorize 拉起官方隐私弹窗，同意后头像/昵称才能正常响应；
-   * - 用户拒绝 → 在浮层里放一行提示（点保存时再试一次拉起）；
-   * - 老基础库没有这些 API / 调用失败 → 静默跳过（此时行为与旧版一致，不会更糟）。
-   */
-  _ensurePrivacyAuthorized(onDone) {
-    const done = () => { if (typeof onDone === 'function') onDone(); };
-    try {
-      if (typeof wx.getPrivacySetting !== 'function') return done();
-      wx.getPrivacySetting({
-        success: (res) => {
-          try {
-            if (!res || res.needAuthorization !== true) return done(); // 已授权 / 未配置隐私接口
-            wx.requirePrivacyAuthorize({
-              success: () => done(),
-              fail: (err) => {
-                // 用户点了拒绝 / 弹窗失败：不拦流程，浮层里提示一句，保存时会再拉一次
-                this.setData({ pfTip: '需同意隐私指引后才能用微信头像昵称' });
-                this._pfPrivacyDenied = true;
-                this._pushErr('privacy', briefErr(err));
-                done();
-              },
-            });
-          } catch (e) { done(); }
-        },
-        fail: () => done(),
-      });
-    } catch (e) { done(); }
-  },
-
-  onPfAvatar(e) {
-    const url = e && e.detail && e.detail.avatarUrl;
-    if (!url) {
-      // 点击了但没拿到结果：大概率是隐私未授权 / 原生面板被拦，把原因亮出来而不是装没事
-      this._pfTouched = true;
-      this._pfAvatarFails = (this._pfAvatarFails || 0) + 1;
-      if (this._pfPrivacyDenied) {
-        this._ensurePrivacyAuthorized(() => {
-          if (this._pfAvatarFails >= 2) {
-            this.setData({ pfTip: '可以不用微信头像，直接写昵称出发' });
-          }
-        });
-      } else if (this._pfAvatarFails >= 2) {
-        this.setData({ pfTip: '可以不用微信头像，直接写昵称出发' });
-      }
-      return;
-    }
-    this._pfAvatarGotSinceTap = true;
-    this._pfAvatarFails = 0;
-    this._pfTouched = true;
-    this.setData({ pfAvatar: url, pfTip: '' });
-  },
-
-  onPfNick(e) {
-    this._pfTouched = true;
-    // 输入时原样保留（别在每次 input 里 trim，光标会跳）；保存时再收口
-    this.setData({ pfNick: String((e && e.detail && e.detail.value) || ''), pfTip: '' });
-  },
-
-  /** type="nickname" 完成微信安全审核后回调：通过就收提示，没过就把原因说出来 */
-  onPfNicknameReview(e) {
-    const r = e && e.detail;
-    if (!r) return;
-    if (r.pass) {
-      if (!this.data.pfNick) this.setData({ pfNick: String(r.value || '') });
-      this.setData({ pfTip: '' });
-    } else {
-      this.setData({ pfTip: '这个昵称没能通过检查，换一个试试' });
-    }
-  },
-
-  /** 头像按钮被点下（tap 先于 chooseavatar 回调）：记录一次，用于「点了没反应」的兜底提示 */
-  onPfAvatarTap() {
-    this._pfTouched = true;
-    this._pfAvatarTaps = (this._pfAvatarTaps || 0) + 1;
-    // tap 之后 1.6s 内没有拿到头像 → 原生面板没弹出（隐私/机型兼容），给出退路提示
-    if (this._pfAvatarTapTimer) clearTimeout(this._pfAvatarTapTimer);
-    this._pfAvatarTapTimer = setTimeout(() => {
-      this._pfAvatarTapTimer = 0;
-      if (this.data.pfOpen && !this.data.pfAvatar && !this._pfAvatarGotSinceTap) {
-        this._pfAvatarFails = (this._pfAvatarFails || 0) + 1;
-        if (this._pfAvatarFails >= 2) {
-          this.setData({ pfTip: '选不了微信头像也没关系，直接写昵称出发' });
-        }
-      }
-    }, 1600);
-  },
-
-  /**
-   * 键盘处理：游戏页禁用默认「推起整页」（adjust-position=false，见 wxml），
-   * 否则键盘收起后 canvas 常被留在推移位上，后续一切点击都落空。
-   * 这里把输入框滚动到键盘上方可见位置，收起时复位。
-   */
-  onPfKeyboard(e) {
-    const h = Number(e && e.detail && e.detail.height) || 0;
-    try {
-      if (h > 0) {
-        wx.createSelectorQuery().select('.dusk-pf-card').boundingClientRect((rc) => {
-          if (!rc) return;
-          const bottomGap = (this._cssH || 667) - rc.bottom;
-          if (bottomGap < h) {
-            this.setData({ pfPadBottom: h - bottomGap + 24 });
-          }
-        }).exec();
-      } else if (this.data.pfPadBottom) {
-        this.setData({ pfPadBottom: 0 });
-      }
-    } catch (err) { /* 键盘处理失败不影响主流程 */ }
-  },
-
-  // 昵称必填（和欢迎页一致）；头像没选就沿用默认图。保存不会把人困在浮层里：
-  // 网络慢 / 断网最多等 6 秒，到点先放人进游戏，资料留在本机并标记待同步。
-  saveProfile() {
-    if (this.data.pfSaving) return;
-    this._pfTouched = true;
-    const nickName = String(this.data.pfNick || '').trim();
-    if (!nickName) {
-      this.setData({ pfTip: '写个昵称吧' });
-      return;
-    }
-    const avatarUrl = this.data.pfAvatar || '/assets/default-avatar.png';
-    this.setData({ pfSaving: true, pfTip: '' });
-    const gen = this._pageGen;
-    let saved = null;
-    try {
-      saved = gp.saveLocalProfile({ nickName: nickName, avatarUrl: avatarUrl });
-      gp.markLoggedIn();
-      gp.markDirty();
-    } catch (e) {
-      this._pushErr('profile save', briefErr(e));
-    }
-    let done = false;
-    let timer = 0;
-    const settle = (tip) => {
-      if (done) return;
-      done = true;
-      if (timer) { clearTimeout(timer); timer = 0; }
-      if (gen !== this._pageGen) return;
-      this._pauseGameForProfile(false); // 恢复渲染与游戏状态，别把人留在暂停里
-      this.setData({ pfSaving: false, pfOpen: false });
-      try { wx.showToast({ title: tip, icon: 'none' }); } catch (e) { /* ignore */ }
-      // 里程榜身份立刻补上（内部静默失败，绝不影响游戏）
-      try { rankApi.ensureIdentity(); } catch (e) { /* ignore */ }
-    };
-    const cap = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error('profile push timeout')), 6000);
-    });
-    let push;
-    try {
-      push = Promise.resolve(gp.pushLocalProfile(saved || gp.getLocalProfile()));
-    } catch (e) {
-      push = Promise.reject(e);
-    }
-    Promise.race([push, cap])
-      .then((latest) => {
-        // 服务端回了正式头像地址（https）：替换掉本地临时路径（http://tmp/... / wxfile://... / 默认图）
-        try {
-          if (gen === this._pageGen && latest && latest.avatarUrl) {
-            const cur = gp.getLocalProfile() || {};
-            const permanent = /^https:\/\//.test(String(cur.avatarUrl || ''));
-            if (!permanent && /^https:\/\//.test(String(latest.avatarUrl))) {
-              gp.saveLocalProfile({ avatarUrl: latest.avatarUrl });
-            }
-          }
-        } catch (e) { /* ignore */ }
-        settle('已同步');
-      })
-      .catch(() => settle('已保存到本机'));
   },
 
   // ---------------------------------------------------------------- 诊断
@@ -1356,4 +1215,4 @@ Page({
       bottom: Math.max(0, H - (sa.bottom || H)),
     };
   },
-});
+}));

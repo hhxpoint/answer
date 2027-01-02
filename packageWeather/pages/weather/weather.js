@@ -1,6 +1,6 @@
 const weatherApi = require('../../utils/weatherApi.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -373,4 +373,4 @@ Page({
       title: `🌤 ${cityName} ${temp}°C - 实时天气查询`
     };
   }
-});
+}));

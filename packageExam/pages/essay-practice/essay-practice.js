@@ -7,7 +7,7 @@ function pad(n) {
   return n < 10 ? '0' + n : '' + n;
 }
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     loading: true,
     error: '',
@@ -184,4 +184,4 @@ Page({
   onShareTimeline: function () {
     return share.timeline(share.essayPractice(this.key, this.data.q, this.data.qIndex), 'essay');
   }
-});
+}));

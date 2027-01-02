@@ -3,7 +3,7 @@ const store = require('../../utils/exam-store.js');
 const grader = require('../../utils/essay-grader.js');
 const share = require('../../utils/share.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -116,4 +116,4 @@ Page({
   onShareTimeline: function () {
     return share.timeline(share.essayReview(this.key, this.data.q), 'review');
   }
-});
+}));

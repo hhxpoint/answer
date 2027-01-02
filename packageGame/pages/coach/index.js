@@ -82,7 +82,7 @@ const RAISE_HAND_TEMPLATE = {
   ]
 };
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -525,4 +525,4 @@ Page({
       title: '姿态教练 - AI实时动作纠正工具'
     };
   }
-});
+}));

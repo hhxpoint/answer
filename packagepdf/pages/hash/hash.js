@@ -238,7 +238,7 @@
 // pages/hash/hash.js
 const HashGame = require('../../utils/hashGame.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -526,4 +526,4 @@ Page({
       imageUrl: '/assets/banner2.png'
     };
   }
-});
+}));

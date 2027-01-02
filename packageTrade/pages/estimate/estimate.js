@@ -3,7 +3,7 @@ const estimate = require('../../utils/estimate.js');
 const storage = require('../../utils/storage.js');
 const share = require('../../utils/share.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -139,4 +139,4 @@ Page({
       wx.navigateTo({ url: '/packageTrade/pages/detail/detail?id=' + this.data.model.id });
     }
   }
-});
+}));

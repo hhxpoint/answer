@@ -1,89 +1,69 @@
-const gp = require('../../utils/global-profile.js');
 const guard = require('../../utils/profile-guard.js');
 
-Page({
+Page(require('../../utils/page-share').withShare({
   data: {
-    avatarUrl: '',
-    nickName: '',
     from: '',
-    saving: false,
-    tip: ''
+    pfOpen: true,
   },
 
   onLoad(options) {
-    const from = (options && options.from) ? decodeURIComponent(options.from) : guard.takeFrom();
-    const p = gp.getLocalProfile() || {};
-    this.setData({
-      from: from || '/pages/index/index',
-      avatarUrl: p.avatarUrl || '',
-      nickName: p.nickName || ''
-    });
+    guard.noteWelcomeShown();
+    let from = '';
+    try { from = options && options.from ? decodeURIComponent(options.from) : ''; } catch (e) { from = (options && options.from) || ''; }
+    from = guard.sanitizeTarget(from);
+    if (!from) from = guard.sanitizeTarget(guard.takeFrom());
+    if (!from) from = '/pages/index/index';
+    this._left = false;
+    this.setData({ from, pfOpen: !guard.ready() });
   },
 
-  onChooseAvatar(e) {
-    const url = e && e.detail && e.detail.avatarUrl;
-    if (!url) return;
-    this.setData({ avatarUrl: url, tip: '' });
+  onShow() {
+    if (!this._left && guard.ready()) this.leave();
   },
 
-  onNick(e) {
-    this.setData({ nickName: (e.detail.value || '').trim(), tip: '' });
+  onUnload() {
+    guard.clearFrom();
   },
 
-  save() {
-    const avatarUrl = this.data.avatarUrl || '/assets/default-avatar.png';
-    const nickName = String(this.data.nickName || '').trim();
-    if (!nickName) {
-      this.setData({ tip: '请填写昵称' });
-      return;
-    }
-    if (this.data.saving) return;
-    this.setData({ saving: true, tip: '' });
+  onSheetClose() {
+    this.leave();
+  },
 
-    const that = this;
-    const old = wx.getStorageSync('userProfile') || {};
-    const firstAt = Number(wx.getStorageSync('userFirstRegisterAt')) || Number(old.createdAt) || Date.now();
-    try { wx.setStorageSync('userFirstRegisterAt', firstAt); } catch (e) {}
+  onSheetSaved() {
+    try { wx.showToast({ title: '已保存', icon: 'none' }); } catch (e) {}
+    this.leave();
+  },
 
-    const profile = Object.assign({}, old, {
-      userId: old.userId || '',
-      nickName: nickName,
-      avatarUrl: avatarUrl,
-      createdAt: firstAt,
-      updatedAt: Date.now()
-    });
-    try { wx.setStorageSync('userProfile', profile); } catch (e) {}
-
-    gp.markLoggedIn();
-    gp.markDirty();
-
-    function leave() {
-      guard.clearFrom();
-      const from = that.data.from || '/pages/index/index';
+  leave() {
+    if (this._left) return;
+    this._left = true;
+    const from = guard.sanitizeTarget(this.data.from) || '/pages/index/index';
+    guard.passThrough();
+    guard.clearFrom();
+    this.setData({ pfOpen: false });
+    let finished = false;
+    const goHome = () => {
+      if (finished) return;
+      finished = true;
       wx.reLaunch({
-        url: from,
-        fail: function () { wx.reLaunch({ url: '/pages/index/index' }); }
+        url: '/pages/index/index',
+        fail: () => { try { wx.switchTab({ url: '/pages/index/index' }); } catch (e) {} },
       });
-    }
-
-    gp.pushLocalProfile(profile)
-      .then(function (latest) {
-        if (latest && latest.avatarUrl) {
-          const cur = wx.getStorageSync('userProfile') || {};
-          // 只把「临时路径 / 默认图」换成服务端的 https 正式地址（chooseAvatar 的临时路径本身就是 http://tmp/...）
-          if (!/^https:\/\//.test(String(cur.avatarUrl || '')) && /^https:\/\//.test(String(latest.avatarUrl))) {
-            cur.avatarUrl = latest.avatarUrl;
-            try { wx.setStorageSync('userProfile', cur); } catch (e) {}
-          }
-        }
-        that.setData({ saving: false });
-        wx.showToast({ title: '已保存', icon: 'success' });
-        setTimeout(leave, 320);
-      })
-      .catch(function () {
-        that.setData({ saving: false });
-        wx.showToast({ title: '已保存到本机', icon: 'none' });
-        setTimeout(leave, 320);
-      });
-  }
-});
+    };
+    const fallbackTimer = setTimeout(goHome, 2000);
+    if (fallbackTimer && typeof fallbackTimer.unref === 'function') fallbackTimer.unref();
+    const done = () => { finished = true; clearTimeout(fallbackTimer); };
+    wx.reLaunch({
+      url: from,
+      success: done,
+      fail: () => {
+        if (finished) return;
+        wx.switchTab({
+          url: from.split('?')[0],
+          success: done,
+          fail: goHome,
+        });
+      },
+    });
+  },
+}));

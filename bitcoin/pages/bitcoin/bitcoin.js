@@ -85,7 +85,7 @@ function flattenRaw(raw) {
   return items;
 }
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -506,4 +506,4 @@ Page({
       path: '/bitcoin/pages/bitcoin/bitcoin'
     };
   },
-});
+}));

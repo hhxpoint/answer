@@ -22,7 +22,7 @@ const MODEL_CFG = {
   cone:     { label:'圆锥',   color:'#f97316', glow:'#fb923c' }
 };
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     ready: false,
     gestureActive: false, gestureLabel: '', gestureIcon: '', gestureScore: 0,
@@ -441,4 +441,4 @@ Page({
     clearTimeout(this._toastT);
     this._toastT = setTimeout(() => this.setData({ toastText: '' }), dur);
   }
-});
+}));

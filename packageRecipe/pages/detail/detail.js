@@ -2,7 +2,7 @@ const search = require('../../utils/search.js');
 const storage = require('../../utils/storage.js');
 const view = require('../../utils/view.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -59,4 +59,4 @@ Page({
       imageUrl: r.image || '',
     };
   },
-});
+}));

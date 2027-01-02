@@ -3,7 +3,7 @@
 import { CONFIG } from '../../utils/config.js'; // 确保路径正确
 const app = getApp();
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -105,4 +105,4 @@ Page({
       }
     });
   }
-})
+}))

@@ -1,6 +1,6 @@
 const sportApi = require('../../utils/sportApi.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     historyList: [],
     monthlyStats: {
@@ -128,4 +128,4 @@ Page({
       title: '🥛 酸奶运动 - 每一步都是对自己的投资'
     };
   }
-});
+}));

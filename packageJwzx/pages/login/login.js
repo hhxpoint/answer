@@ -1,6 +1,6 @@
 const jwzxApi = require('../../../utils/jwzx-api');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -215,4 +215,4 @@ Page({
       jwzxApi.warmup(username, password).catch(() => {});
     }
   }
-});
+}));

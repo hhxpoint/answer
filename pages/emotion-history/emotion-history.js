@@ -1,4 +1,4 @@
-Page({
+Page(require('../../utils/page-share').withShare({
 
   data: {
     historyList: [],
@@ -64,4 +64,4 @@ Page({
   },
 
   
-});
+}));

@@ -4,7 +4,7 @@ var metrics = require('../../utils/audio-metrics.js');
 
 var RATES = [0.6, 0.75, 0.85, 1.0, 1.15];
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     itemId: '',
     loading: true,
@@ -43,6 +43,10 @@ Page({
     }
     this.initAudio();
     this.loadDetail();
+  },
+
+  onShow: function () {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
 
   initAudio: function () {
@@ -256,4 +260,4 @@ Page({
   onUnload: function () {
     try { if (this.audio) this.audio.destroy(); } catch (e) {}
   }
-});
+}));

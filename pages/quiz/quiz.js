@@ -1,7 +1,7 @@
 const { qaList } = require('../../data.js');
 const learningCenter = require('../../utils/learning-center.js');
 
-Page({
+Page(require('../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -293,4 +293,4 @@ Page({
     };
   }
 
-});
+}));

@@ -24,7 +24,7 @@ function blocksToText(blocks) {
   return s.trim();
 }
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     loading: true,
     error: '',
@@ -252,4 +252,4 @@ Page({
     const key = this.paperKey || (this.paper && this.paper.key) || '';
     return share.timeline(share.practice(key, this.data.q, this.data.idx), 'practice');
   }
-});
+}));

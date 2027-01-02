@@ -16,7 +16,7 @@ function formatDate(date) {
   return `${y}-${m}-${d}`;
 }
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     memos: [],
     storagePercent: 0,
@@ -248,4 +248,4 @@ Page({
       } 
     });
   }
-});
+}));

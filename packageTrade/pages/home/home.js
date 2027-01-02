@@ -1,7 +1,7 @@
 ﻿const catalog = require('../../utils/catalog.js');
 const storage = require('../../utils/storage.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
 
   data: {
     updatedAt: catalog.UPDATED_AT,
@@ -116,4 +116,4 @@ Page({
   onShareTimeline: function () {
     return { title: '二手估价 · 手机 / 游戏机 / 游戏本 · ' + catalog.ALL.length + ' 款行情' };
   }
-});
+}));

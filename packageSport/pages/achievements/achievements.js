@@ -59,7 +59,7 @@ const ACHIEVEMENTS = [
   { id: 'e4', name: '全能选手', desc: '完成跑步/步行/骑行各一次', icon: '🏅', category: 'special', type: 'allTypes', target: 1 },
 ];
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     achievements: [],
     categories: [
@@ -261,4 +261,4 @@ Page({
         : '🏆 酸奶运动 - 解锁属于你的运动勋章'
     };
   }
-});
+}));

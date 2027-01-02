@@ -8,7 +8,7 @@ const TABS = [
   { key: 'shengkao', label: '省考' }
 ];
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -97,4 +97,4 @@ Page({
   onShareTimeline: function () {
     return share.timeline(share.papers({ total: this.data.totalPapers, questions: this.data.totalQuestions }), 'papers');
   }
-});
+}));

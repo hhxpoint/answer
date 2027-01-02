@@ -112,7 +112,10 @@
         <text class="dusk-rank-title">里程榜</text>
         <text class="dusk-rank-sub" wx:if="{{rankTotal}}">共 {{rankTotal}} 位旅人</text>
       </view>
-      <text class="dusk-rank-close" bindtap="closeRank">收起</text>
+      <view class="dusk-rank-head-right">
+        <text class="dusk-rank-edit" catchtap="openProfileSheet">资料</text>
+        <text class="dusk-rank-close" catchtap="closeRank">收起</text>
+      </view>
     </view>
 
     <view class="dusk-rank-me" wx:if="{{rankMe}}">
@@ -151,51 +154,25 @@
     <view class="dusk-rank-foot" wx:if="{{rankBarShow}}">上下滑动 · 看看走得更远的人</view>
   </view>
 
-  <!-- ===== 第一次进入：画面已画好、还没开始走之前，留一个微信头像和昵称 =====
-       这层是完整覆盖层：盖住画布的同时也挡住了「轻触出发」，所以游戏不会被误开。
-       资料写入全局资料（userProfile + 服务端），个人中心 / 小火苗 / 里程榜读同一份。
-       依旧用 hidden 切换，避免在 canvas 页面上增删节点。
-       触摸只拦 catchtouchmove（防滚动穿透）：start/end/cancel 不拦——
-       头像按钮与昵称输入都是原生组件，全拦在部分机型的同层渲染下会让点击/聚焦失灵；
-       游戏侧在浮层打开时已暂停 + 停帧，就算触摸漏到画布上也无副作用。 -->
-  <view class="dusk-pf" hidden="{{!pfOpen}}" catchtouchmove="noop">
-    <view class="dusk-pf-mask"></view>
-    <view class="dusk-pf-card" style="{{pfPadBottom ? 'margin-bottom:' + pfPadBottom + 'px' : ''}}">
-      <view class="dusk-pf-eyebrow">一 路 向 晚</view>
-      <view class="dusk-pf-title">留个名字，再出发</view>
-      <view class="dusk-pf-sub">头像与昵称只用来在里程榜上认出你，随时可以改</view>
-
-      <button class="dusk-pf-avatar" open-type="chooseAvatar" bindchooseavatar="onPfAvatar" bindtap="onPfAvatarTap">
-        <image class="dusk-pf-avatar-img" src="{{pfAvatar}}" mode="aspectFill" hidden="{{!pfAvatar}}"></image>
-        <view class="dusk-pf-avatar-ph" hidden="{{pfAvatar}}">
-          <text class="dusk-pf-avatar-plus">＋</text>
-          <text class="dusk-pf-avatar-tip">微信头像</text>
-        </view>
-      </button>
-
-      <view class="dusk-pf-field">
-        <input
-          class="dusk-pf-input"
-          type="nickname"
-          value="{{pfNick}}"
-          maxlength="24"
-          placeholder="点击使用微信昵称"
-          placeholder-class="dusk-pf-ph"
-          confirm-type="done"
-          adjust-position="{{false}}"
-          bindkeyboardheightchange="onPfKeyboard"
-          bindinput="onPfNick"
-          bindblur="onPfNick"
-          bindconfirm="saveProfile"
-          bindnicknamereview="onPfNicknameReview"
-        />
-        <view class="dusk-pf-tip" hidden="{{!pfTip}}">{{pfTip}}</view>
-      </view>
-
-      <button class="dusk-pf-go {{pfSaving ? 'is-busy' : ''}}" bindtap="saveProfile">{{pfSaving ? '正在点灯…' : '这样就很好'}}</button>
-      <view class="dusk-pf-hint">点头像没反应时，先写昵称也能出发</view>
-    </view>
+  <!-- 资料小胶囊（标题/结算态可见）与统一可跳过资料弹层 -->
+  <view class="dusk-pf-chip" hidden="{{!pfChipShow}}" bindtap="openProfileSheet">
+    <image wx:if="{{pfAvatar}}" class="dusk-pf-chip-img" src="{{pfAvatar}}" mode="aspectFill"></image>
+    <text class="dusk-pf-chip-txt">{{pfNick || '设置头像昵称'}}</text>
   </view>
+
+  <profile-sheet
+    id="pfSheet"
+    open="{{pfOpen}}"
+    theme="warm"
+    eyebrow="一 路 向 晚"
+    title="留个名字，再出发"
+    subtitle="填一次就行：一路向晚、蟹蟹你、个人中心和里程榜自动同步"
+    save-text="保存并出发"
+    skip-text="先逛逛，稍后再填"
+    bind:openchange="onPfSheetOpenChange"
+    bind:close="onPfSheetClose"
+    bind:saved="onPfSheetSaved"
+  />
 
   <!-- 启动失败兜底 -->
   <view class="dusk-error" wx:if="{{failed}}">

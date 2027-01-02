@@ -76,14 +76,6 @@
       ]
     },
     {
-      "root": "chess",
-      "pages": [
-        "pages/chess/chess",
-        "pages/lobby/lobby",
-        "pages/user_info/user_info"
-      ]
-    },
-    {
       "root": "resume",
       "pages": [
         "pages/resume/resume",

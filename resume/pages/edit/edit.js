@@ -51,7 +51,7 @@ const MODULES = [
   { key: 'selfEvaluation', label: '自我评价' }
 ]
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -281,4 +281,4 @@ Page({
 
   // 弹窗内容区 catchtap 占位：只用于阻止冒泡到遮罩
   noop() {}
-})
+}))

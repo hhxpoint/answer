@@ -6,6 +6,7 @@ const poseEstimator = require('../../libs/pose-estimator');
 
 Page({
   onShow() {
+    try { wx.showShareMenu({ withShareTicket: false, menus: ['shareAppMessage', 'shareTimeline'] }); } catch (e) {}
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
 
@@ -57,6 +58,13 @@ Page({
     return {
       title: '姿态教练 - AI动作纠正工具',
       path: '/pages/index/index'
+    };
+  },
+
+  onShareTimeline() {
+    return {
+      title: '姿态教练 - AI动作纠正工具',
+      query: ''
     };
   }
 });

@@ -2,7 +2,7 @@ const search = require('../../utils/search.js');
 const storage = require('../../utils/storage.js');
 const view = require('../../utils/view.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     query: '',
     intro: '今天想吃什么？搜菜名、食材，或直接看看推荐。',
@@ -120,5 +120,5 @@ Page({
   onShareTimeline() {
     return { title: '今天吃什么？按食材找菜谱' };
   },
-});
+}));
 

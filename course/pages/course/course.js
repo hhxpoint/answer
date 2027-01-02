@@ -2,7 +2,7 @@
 const app = getApp();
 const util = require('../../utils/util.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     // 周数信息（可编辑）
     currentWeek: 6,
@@ -665,4 +665,4 @@ Page({
       path: '/course/pages/course/course'
     };
   }
-});
+}));

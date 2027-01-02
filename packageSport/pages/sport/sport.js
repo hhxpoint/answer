@@ -3,7 +3,7 @@ const sportApi = require('../../utils/sportApi.js');
 const GOAL_KEY = 'sport_goal';
 const GOAL_DEFAULT = 5000;
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     // 运动状态
     status: 'ready',
@@ -451,4 +451,4 @@ Page({
       title: '🥛 酸奶运动 - 记录每一步，遇见更好的自己'
     };
   }
-});
+}));

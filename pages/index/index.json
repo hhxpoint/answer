@@ -5,6 +5,7 @@
   "backgroundColor": "#efe7d4",
   "backgroundTextStyle": "dark",
   "usingComponents": {
-    "qa-card": "/components/qa-card/qa-card"
+    "qa-card": "/components/qa-card/qa-card",
+    "profile-sheet": "/components/profile-sheet/profile-sheet"
   }
 }

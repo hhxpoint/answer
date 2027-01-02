@@ -1,0 +1,36 @@
+<view class="ws {{active ? 'ws-active' : ''}} {{dimmed ? 'ws-dim' : ''}} {{tone === 'mine' ? 'ws-mine' : 'ws-orig'}}">
+  <view class="ws-head">
+    <view class="ws-title">
+      <text class="ws-dot {{tone === 'mine' || recording ? 'dot-mine' : 'dot-orig'}}"></text>
+      <text class="ws-name">{{title}}</text>
+    </view>
+    <view class="ws-status {{active || recording ? 'ws-status-on' : ''}}">
+      <text class="ws-sq {{recording ? 'rec-blink' : ''}}"></text>
+      <text class="ws-status-txt">{{statusText}}</text>
+    </view>
+  </view>
+
+  <view class="wave-canvas {{size === 'lg' ? 'wave-canvas-lg' : ''}} {{recording ? 'canvas-rec' : ''}}" bindtap="onStageTap">
+    <view class="ws-grid" style="left: 20%"></view>
+    <view class="ws-grid" style="left: 40%"></view>
+    <view class="ws-grid" style="left: 60%"></view>
+    <view class="ws-grid" style="left: 80%"></view>
+    <view class="ws-axis"></view>
+
+    <view class="ws-bars">
+      <view wx:for="{{bars}}" wx:key="index" class="wb {{item.cls}}" style="height: {{item.h}}%; animation-delay: {{item.delay}}s"></view>
+    </view>
+
+    <view wx:if="{{!recording && (active || progress > 0.2)}}" class="ws-cursor {{active ? 'cursor-live' : 'cursor-pause'}}" style="left: {{progress}}%">
+      <view class="cursor-head"></view>
+    </view>
+    <view wx:if="{{recording}}" class="ws-cursor cursor-live rec-cursor">
+      <view class="cursor-head"></view>
+    </view>
+  </view>
+
+  <view class="ws-foot">
+    <text class="ws-scale">{{recording ? 'vox. in charta' : (tone === 'mine' ? 'vox. mea' : 'vox. orig.')}}{{durationText && !recording ? ' · ' + durationText : ''}}</text>
+    <text class="ws-hint">{{recording ? '纸带行进 · 停止后生成能量包络' : '点击波形任意位置起播'}}</text>
+  </view>
+</view>

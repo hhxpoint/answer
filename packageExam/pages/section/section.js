@@ -15,7 +15,7 @@ const DESC = {
   zhengzhi: '新思想、时政、马原'
 };
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -72,4 +72,4 @@ Page({
   onShareTimeline: function () {
     return share.timeline(share.section(), 'section');
   }
-});
+}));

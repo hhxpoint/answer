@@ -4,7 +4,7 @@
 import { CONFIG } from '../../utils/config.js';
 const app = getApp();
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -159,4 +159,4 @@ Page({
       path: `/chess/pages/lobby/lobby?action=join&roomId=${this.data.roomId}&voice=${this.data.enableVoice}`,
     };
   }
-});
+}));

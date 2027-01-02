@@ -28,7 +28,7 @@ const GRAVITY = -865.0 // 增强重力，让纸张回归更快、更沉稳
 const AIR_DRAG = 0.983 // 稍微降低阻力，让反馈更直接灵敏
 const PAPER_STIFFNESS = 0.95 
 
-Page({
+Page(require('../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -362,4 +362,4 @@ Page({
     this._drag.active = false
     this._drag.pos = null
   }
-})
+}))

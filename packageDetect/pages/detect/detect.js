@@ -7,6 +7,7 @@ var canvasRender = require('../../libs/canvas-render');
 
 Page({
   onShow() {
+    try { wx.showShareMenu({ withShareTicket: false, menus: ['shareAppMessage', 'shareTimeline'] }); } catch (e) {}
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
 
@@ -71,7 +72,8 @@ Page({
 
   onShareTimeline: function() {
     return {
-      title: '目标检测 - 智能识别数字、物体和中药'
+      title: '目标检测 - 智能识别数字、物体和中药',
+      query: ''
     };
   },
 

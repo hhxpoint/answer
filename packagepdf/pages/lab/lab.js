@@ -6,7 +6,7 @@
 // pages/lab/lab.js
 import { SliderGame } from '../../utils/num.js';
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -137,4 +137,4 @@ Page({
     return `${m}:${s}.${cs}`;
   }
 
-});
+}));

@@ -1,6 +1,6 @@
 const financeApi = require('../../utils/financeApi');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     loading: true,
     refreshing: false,
@@ -417,4 +417,4 @@ Page({
   goBack() {
     wx.navigateBack();
   }
-});
+}));

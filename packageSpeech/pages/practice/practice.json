@@ -3,5 +3,8 @@
   "navigationBarBackgroundColor": "#f5efe1",
   "navigationBarTextStyle": "black",
   "backgroundColor": "#efe7d4",
-  "backgroundTextStyle": "dark"
+  "backgroundTextStyle": "dark",
+  "usingComponents": {
+    "wave-stage": "../../components/wave-stage/wave-stage"
+  }
 }

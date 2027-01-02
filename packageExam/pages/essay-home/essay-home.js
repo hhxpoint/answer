@@ -2,7 +2,7 @@ const api = require('../../utils/exam-api.js');
 const store = require('../../utils/exam-store.js');
 const share = require('../../utils/share.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     loading: true,
     error: '',
@@ -60,4 +60,4 @@ Page({
   onShareTimeline: function () {
     return share.timeline(share.essayHome(), 'essay');
   }
-});
+}));

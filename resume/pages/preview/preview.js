@@ -95,7 +95,7 @@ function wrapTextLines(ctx, text, maxWidth) {
   return lines
 }
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -620,4 +620,4 @@ Page({
   },
 
   noop() {}
-})
+}))

@@ -1,6 +1,6 @@
 const jwzxApi = require('../../../utils/jwzx-api');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     isLoggedIn: false,
     studentName: '',
@@ -391,4 +391,4 @@ Page({
       path: '/packageJwzx/pages/timetable/timetable'
     };
   }
-});
+}));

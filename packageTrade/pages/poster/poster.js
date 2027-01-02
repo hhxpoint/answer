@@ -2,7 +2,7 @@ const storage = require('../../utils/storage.js');
 const poster = require('../../utils/poster.js');
 const share = require('../../utils/share.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -224,4 +224,4 @@ Page({
       query: 'd=' + share.encode(this.sharePayload())
     };
   }
-});
+}));

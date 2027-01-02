@@ -7,7 +7,7 @@
 const { getBestPdfUrl } = require('../../utils/formatter.js')
 const { smartTranslate } = require('../../utils/tencent-translator.js')
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -270,4 +270,4 @@ Page({
       query: `id=${paper.id}`
     }
   }
-})
+}))

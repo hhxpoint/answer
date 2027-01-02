@@ -1,19 +1,36 @@
 // 全局个人资料同步（个人中心 ↔ 游戏里程榜）
-// 单一身份：小程序 wx.login -> couple-api 用户（openid 唯一）
+// 单一身份：小程序 wx.login -> 服务端用户（openid 唯一）
 // 本地缓存：userProfile / userFirstRegisterAt
-// 服务端缓存：couple_token / couple_user / couple_space_id / couple_spaces_cache
+// 服务端缓存：登录 token 与用户信息（仅个人资料字段）
 const PROFILE_KEY = 'userProfile';
 const FIRST_KEY = 'userFirstRegisterAt';
 const TOKEN_KEY = 'couple_token';
 const USER_KEY = 'couple_user';
-const SPACE_KEY = 'couple_space_id';
-const SPACES_KEY = 'couple_spaces_cache';
 const LOGGED_OUT_KEY = 'globalProfileLoggedOut';
 const DIRTY_KEY = 'globalProfileDirty';
 const BASE = 'https://hhxpoint.me/couple-api';
+const DEFAULT_AVATAR = '/assets/default-avatar.png';
 
 let loginPromise = null;
-let syncPromise = null;
+let pushTail = Promise.resolve();
+let editSeq = 0; // 本地编辑代数：防止在途推送的旧响应覆盖本地新修改
+const listeners = new Set();
+
+function emitChange(p, kind) {
+  try {
+    const app = typeof getApp === 'function' && getApp();
+    if (app && app.globalData) app.globalData.userProfile = p || null;
+  } catch (e) {}
+  listeners.forEach(function (fn) {
+    try { fn(p || null, kind || 'change'); } catch (e) {}
+  });
+}
+
+function subscribe(fn) {
+  if (typeof fn !== 'function') return function () {};
+  listeners.add(fn);
+  return function () { listeners.delete(fn); };
+}
 
 function storageGet(key, fallback) {
   try {
@@ -55,12 +72,17 @@ function saveLocalProfile(profile) {
   merged.createdAt = first;
   merged.updatedAt = Date.now();
   storageSet(PROFILE_KEY, merged);
+  emitChange(merged, 'local');
   return merged;
 }
 // 服务端用户 -> 本地 userProfile（保留本地注册时间）
-function acceptServerUser(user) {
+function acceptServerUser(user, guardRev) {
   if (!user || (!user.nickname && !user.avatar)) return getLocalProfile();
   const old = getLocalProfile() || {};
+  if (typeof guardRev === 'number' && editSeq > guardRev) {
+    // 本地在请求发出后又有新修改：绝不能拿旧服务端响应覆盖本地新昵称/头像
+    return old.nickName ? old : null;
+  }
   if (user.id) {
     storageSet(USER_KEY, {
       id: user.id,
@@ -79,10 +101,9 @@ function clearSession() {
   storageRemove(PROFILE_KEY);
   storageRemove(FIRST_KEY);
   clearToken();
-  storageRemove(SPACE_KEY);
-  storageRemove(SPACES_KEY);
   storageSet(LOGGED_OUT_KEY, 1);
   storageRemove(DIRTY_KEY);
+  emitChange(null, 'clear');
 }
 function isLoggedOut() {
   return !!storageGet(LOGGED_OUT_KEY, false);
@@ -92,6 +113,7 @@ function markLoggedIn() {
 }
 function markDirty() {
   storageSet(DIRTY_KEY, 1);
+  editSeq++;
 }
 function isDirty() {
   return !!storageGet(DIRTY_KEY, false);
@@ -146,8 +168,6 @@ function login() {
           .then(function (r) {
             storageSet(TOKEN_KEY, r.token || '');
             storageSet(USER_KEY, r.user || null);
-            if (r.active_space_id) storageSet(SPACE_KEY, r.active_space_id);
-            if (Array.isArray(r.spaces)) storageSet(SPACES_KEY, r.spaces);
             resolve(r);
           })
           .catch(reject);
@@ -187,14 +207,16 @@ function readFileDataUrl(filePath) {
 }
 
 // 本地头像 -> 服务端可接受的 avatar 字段
+// 注意：微信 chooseAvatar 返回的临时路径常是 http://tmp/... 或 wxfile://...，属于本地临时文件，必须读成 base64 上传。
+// 头像读取失败也不能拖垮昵称同步：降级为空串（服务端保留原头像），昵称照常 POST。
 function avatarInput(profile) {
   const s = String((profile && profile.avatarUrl) || '');
   if (!s) return Promise.resolve('');
   if (s.indexOf('data:image/') === 0) return Promise.resolve(s);
   if (s.indexOf('/couple-api/files/avatars/') === 0) return Promise.resolve(s);
   if (s.indexOf('https://') === 0) return Promise.resolve(s);
-  if (s.indexOf('http://') === 0) return Promise.resolve(''); // 服务端只接受 https/data/相对路径
-  return readFileDataUrl(s);
+  if (s.indexOf('http://') === 0 && s.indexOf('http://tmp') !== 0 && s.indexOf('http://usr') !== 0) return Promise.resolve('');
+  return readFileDataUrl(s).catch(function () { return ''; });
 }
 
 // 服务端已有资料 -> 本地（个人中心）
@@ -211,14 +233,9 @@ function syncFromServer() {
     });
 }
 
-// 本地已注册 -> 服务端（首次注册自动带入）
-function pushLocalProfile(profileArg) {
-  const local = profileArg || getLocalProfile();
-  if (isLoggedOut() || !isComplete(local)) {
-    return Promise.resolve({ skipped: true, profile: local });
-  }
-  if (syncPromise) return syncPromise;
-  syncPromise = ensureLogin()
+// 本地已注册 -> 服务端（串行队列：连续修改不丢最后一笔；调用方 8 秒封顶，绝不把页面吊死）
+function doPushOnce(local, revAtStart) {
+  return ensureLogin()
     .then(function () { return request('/me'); })
     .then(function (res) {
       const server = res.user || {};
@@ -227,31 +244,59 @@ function pushLocalProfile(profileArg) {
       const sameNick = server.nickname === local.nickName;
       const localIsServerAvatar = !!localAvatar && (
         localAvatar === serverAvatar ||
-        localAvatar.indexOf('/couple-api/files/avatars/') === 0 ||
-        localAvatar.indexOf('https://hhxpoint.me/couple-api/files/avatars/') === 0
+        localAvatar === String(server.avatar || '')
       );
-      // 服务端资料完整且就是这份资料：不重复写
       if (sameNick && server.nickname && server.avatar && localIsServerAvatar) {
-        return acceptServerUser(server);
+        return acceptServerUser(server, revAtStart);
       }
       return avatarInput(local).then(function (data) {
-        return request('/profile', {
-          method: 'POST',
-          data: { nickname: local.nickName, avatar: data }
-        });
+        const payload = { nickname: local.nickName };
+        if (data) payload.avatar = data;
+        return request('/profile', { method: 'POST', data: payload });
       }).then(function (r) {
-        return acceptServerUser(r.user);
+        return acceptServerUser(r.user, revAtStart);
       });
-    })
-    .finally(function () {
-      syncPromise = null;
     });
-  return syncPromise;
+}
+
+function pushLocalProfile(profileArg) {
+  const local = profileArg || getLocalProfile();
+  if (isLoggedOut() || !isComplete(local)) {
+    return Promise.resolve({ skipped: true, profile: local });
+  }
+  const task = pushTail.catch(function () {}).then(function () {
+    const cur = getLocalProfile();
+    const target = (!isLoggedOut() && isComplete(cur)) ? cur : local;
+    if (isLoggedOut() || !isComplete(target)) return { skipped: true, profile: target };
+    return doPushOnce(target, editSeq);
+  });
+  pushTail = task.catch(function () {});
+  return Promise.race([
+    task,
+    new Promise(function (resolve) {
+      const t = setTimeout(function () { resolve({ timeout: true, profile: getLocalProfile() }); }, 8000);
+      if (t && typeof t.unref === 'function') t.unref();
+    }),
+  ]);
+}
+
+// 同步保存本地并广播（所有已打开页面立即收到），服务端推送放后台异步进行
+function saveProfile(input) {
+  const nickName = String((input && input.nickName) || '').trim().slice(0, 24);
+  if (!nickName) return null;
+  const avatarUrl = (input && input.avatarUrl) || DEFAULT_AVATAR;
+  markLoggedIn();
+  markDirty();
+  const local = saveLocalProfile({ nickName: nickName, avatarUrl: avatarUrl });
+  return { local: local, sync: pushLocalProfile(local) };
 }
 
 module.exports = {
   PROFILE_KEY: PROFILE_KEY,
   FIRST_KEY: FIRST_KEY,
+  DEFAULT_AVATAR: DEFAULT_AVATAR,
+  subscribe: subscribe,
+  saveProfile: saveProfile,
   getLocalProfile: getLocalProfile,
   saveLocalProfile: saveLocalProfile,
   isComplete: isComplete,

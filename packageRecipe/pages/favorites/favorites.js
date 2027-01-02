@@ -2,7 +2,7 @@ const storage = require('../../utils/storage.js');
 const search = require('../../utils/search.js');
 const view = require('../../utils/view.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     list: [],
     historyList: [],
@@ -31,4 +31,4 @@ Page({
   onShareAppMessage() {
     return { title: '我的家常菜收藏', path: '/packageRecipe/pages/home/home' };
   },
-});
+}));

@@ -22,7 +22,7 @@ function decorateItems(items, progressMap, favs, onlyFav) {
   return out;
 }
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     loading: true,
     errorMsg: '',
@@ -42,6 +42,7 @@ Page({
   },
 
   onShow: function () {
+    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
     if (this._loaded) this.loadIndex(false, true);
   },
 
@@ -130,4 +131,4 @@ Page({
       url: '/packageSpeech/pages/practice/practice?itemId=' + encodeURIComponent(id) + '&mode=' + mode + '&cueIdx=0'
     });
   }
-});
+}));

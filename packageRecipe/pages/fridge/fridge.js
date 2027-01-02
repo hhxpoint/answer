@@ -2,7 +2,7 @@ const search = require('../../utils/search.js');
 const view = require('../../utils/view.js');
 const INGREDIENTS = require('../../data/ingredients.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -61,4 +61,4 @@ Page({
   onShareAppMessage() {
     return { title: '冰箱里有啥，就做什么菜', path: '/packageRecipe/pages/fridge/fridge' };
   },
-});
+}));

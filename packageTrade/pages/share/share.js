@@ -2,7 +2,7 @@ const catalog = require('../../utils/catalog.js');
 const estimate = require('../../utils/estimate.js');
 const share = require('../../utils/share.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -95,4 +95,4 @@ Page({
       imageUrl: this.data.model.image
     };
   }
-});
+}));

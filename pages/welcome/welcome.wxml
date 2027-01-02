@@ -1,38 +1,26 @@
 <view class="welcome">
-  <view class="glow glow-a"></view>
-  <view class="glow glow-b"></view>
-
   <view class="head">
-    <view class="eyebrow">W E L C O M E</view>
-    <view class="title">先认识一下</view>
-    <view class="sub">设置头像和昵称，之后就不用再填了</view>
+    <view class="eyebrow">TABULA NOMINIS</view>
+    <view class="rule"></view>
+    <view class="title">完善个人资料</view>
+    <view class="sub">头像和昵称只需设置一次，个人中心、一路向晚、蟹蟹你和里程榜都会自动同步</view>
   </view>
 
   <view class="card">
-    <view class="avatar-row">
-      <button class="avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
-        <image wx:if="{{avatarUrl}}" class="avatar-img" src="{{avatarUrl}}" mode="aspectFill"></image>
-        <view wx:else class="avatar-empty">
-          <text class="plus">＋</text>
-          <text class="hint">选择头像</text>
-        </view>
-      </button>
-    </view>
-
-    <view class="field">
-      <view class="label">昵称</view>
-      <input class="input" type="nickname" value="{{nickName}}" placeholder="点击使用微信昵称"
-             maxlength="24" bindinput="onNick" bindblur="onNick"></input>
-    </view>
-
-    <view class="tip" wx:if="{{tip}}">{{tip}}</view>
-
-    <view class="save-btn {{saving ? 'disabled' : ''}}" bindtap="save">
-      {{saving ? '保存中…' : '保存并继续'}}
-    </view>
+    <text class="fig">Fig. nomen</text>
+    <text class="card-txt">点头像可选微信头像，点输入框可直接填入微信昵称；保存后自动回到刚才的页面，之后也可以随时在个人中心修改。</text>
   </view>
 
-  <view class="foot">
-    头像与昵称仅用于页面展示；你的内容只在两人空间内可见。
-  </view>
+  <profile-sheet
+    id="pfSheet"
+    open="{{pfOpen}}"
+    theme="light"
+    eyebrow="个 人 资 料"
+    title="设置头像与昵称"
+    subtitle="保存后自动回到你刚才要打开的页面"
+    save-text="保存并继续"
+    skip-text="先跳过，直接进去看看"
+    bind:close="onSheetClose"
+    bind:saved="onSheetSaved"
+  />
 </view>

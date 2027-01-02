@@ -65,4 +65,16 @@ node tests/dusk-canvas-query.test.js
 再按 `docs/modules/couple/release.md` 的 CLI 上传流程上传开发版。注意：
 
 - `packageCrab` 不在 `preloadRule` 中，主包不会预下载它。
-- `bundle.js` 使用 `legalComments: 'inline'` 保留 three.js MIT 许可头；禁止移除上游作者 `fuzeliang1` 署名（上游无 LICENSE，见 `xiexieni/docs/attribution.md`）。
+- `bundle.js` 使用 `legalComments: 'inline'` 保留 three.js MIT 许可头；字体随包附带 SIL OFL 1.1 全文 `packageCrab/fonts/OFL.txt`。许可细节见 `xiexieni/docs/attribution.md`。
+
+## 无尽跑酷与里程榜（1.65.0）
+
+- **主打无尽跑酷**：标题页主按钮直接开启无尽模式（`btnEndless` → `ui.call('endless')`），HUD 左侧信息卡展示大字里程、个人最远里程、当前景观与下一片景观进度条；沿途 12 区循环换景（海岸新景 10–14 与海底海域交错，`CFG.ZONE_LEN = 480`）。集字改为「蟹蟹有你」。
+- **客户端接口封装 `utils/crab-rank.js`**：后端复用 `https://hhxpoint.me/couple-api/crab`（独立 `crab_best`/`crab_runs` 表，按个人历史最远里程排名，同里程先达成者靠前）。导出 `submitScore` / `fetchRank` / `fetchPublic` / `ensureIdentity` / `saveLocalRun` / `getLocalRuns`。
+- **页面侧集成（`play.js`）**：
+  - 进入无尽对局时 `_runSeq++`，结算收到 `over.isEndless` 时按 `_runSeq` 去重触发 `_handleEndlessOver`（防重复提交），同时刷新本地纪录与全服榜缓存。
+  - 提交结果实时写回 `over.rankText`（`全服第 X 名 · 前进 Y 名（共 Z 人）`；失败降级为「暂未连上全服榜 · 已存本地纪录，点开查看」）。
+  - 排行榜弹层 `.ov.rank-mask` 同样只用 `hidden` 切换（不销毁 canvas），支持 `全服榜` / `本地纪录` 双 tab、右上角手动刷新与「去跑一局」快捷开跑。
+  - 无尽对局中每 45s 节流预拉一次榜单缓存，用于 HUD 上「再跑 X 米可超越第 N 名」实时提示。
+
+完整踩坑与验收清单见 [wechat-webgl-best-practices.md](wechat-webgl-best-practices.md)。

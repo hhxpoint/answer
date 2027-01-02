@@ -2,7 +2,7 @@ import { PDFDocument } from '../../utils/pdf-lib.min.js'; // 确保路径正确
 import { enhanceDocument } from '../../utils/imageScanner.js'; // 引入增强算法
 const fs = wx.getFileSystemManager();
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -302,4 +302,4 @@ Page({
   onShareTimeline() {
     return { title: '各类格式图片快速转PDF的高效工具' };
   }
-});
+}));

@@ -105,7 +105,7 @@ function getYears() {
   return years
 }
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     // Tab 视图模式
     viewMode: 'daily', // daily | venue
@@ -699,4 +699,4 @@ Page({
       query: ''
     }
   }
-})
+}))

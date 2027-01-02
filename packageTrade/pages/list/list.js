@@ -1,6 +1,6 @@
 const catalog = require('../../utils/catalog.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   onShow() {
     if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
   },
@@ -104,4 +104,4 @@ Page({
   onShareTimeline: function () {
     return { title: '游戏本二手行情 · 38 款' };
   }
-});
+}));

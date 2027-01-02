@@ -1,6 +1,42 @@
-# 全局个人资料同步（个人中心 ↔ 小火苗）
+# 全局个人资料同步（个人中心 ↔ 一路向晚 ↔ 蟹蟹你）
+
+> **1.66.0 起**：小火苗已在提审包下线（服务端 `/login`、`/me`、`/profile` 和头像文件接口仍共用 `couple.service`，它们不属于社交页面，继续正常服务）。现在这份资料由 **个人中心、首页、一路向晚、蟹蟹你和两个里程榜** 共用。
 
 > 目标：只填一次微信头像 + 昵称，个人中心和小火苗共用同一份资料；任何一边更新，另一边自动同步；不重复建号。
+
+## 0. 统一组件与非阻断契约（1.66.0 起必读）
+
+- **共用组件**：`components/profile-sheet/`（放主包，分包页面 `usingComponents` 直接引用同一路径；样式隔离 `isolated`）。
+  - 属性：`open`（显隐）、`theme`（`warm` 暮色 / `ocean` 海蓝 / `light` 浅色）、`eyebrow`、`title`、`subtitle`、`saveText`、`skipText`、`autoCloseServer`。
+  - 事件：`openchange`（`{ open }`，游戏页据此挂起/恢复 WebGL 帧循环）、`saved`（本地已保存并关闭后触发）、`skip`、`close`（`{ reason: 'save'|'skip'|'cancel'|'auto' }`）。
+  - 原生能力：`<button open-type="chooseAvatar">` + `<input type="nickname">` + `bindnicknamereview` + `bindkeyboardheightchange`；输入框 `adjust-position="{{false}}"`，用卡片 `margin-bottom` 让位键盘，防止键盘收起后 WebGL canvas 留在偏移位置导致点击落空。
+  - 隐私预检：打开时调 `wx.getPrivacySetting` → `needAuthorization` 时 `wx.requirePrivacyAuthorize`；拒绝只提示不锁流程；老基础库无此 API 直接跳过。
+  - 跳过头像兜底：点头像 1.6s 无回调计一次失败，连续 2 次提示「头像选不了也可以只用昵称或默认头像保存」。
+- **绝不锁人三条铁律**：
+  1. 弹层永远带明确跳过文案和右上角 `×`。
+  2. `onSave` 同步调用 `gp.saveProfile(...)` 写本地并广播，**立即** `_doClose('save')` 并触发 `saved`；服务端 `pushLocalProfile` 在后台跑，不阻塞关窗。
+  3. 游戏页 `onHide` 自动关闭弹层并解除帧循环挂起，杜绝切后台回来卡死。
+- **跨页立即同步**：`gp.subscribe(fn)` 发布订阅。`saveLocalProfile` / `saveProfile` / `acceptServerUser` / `clearSession` 都会触发广播并同步写 `getApp().globalData.userProfile`。已接入订阅的页面：个人中心、首页、一路向晚、蟹蟹你。
+- **服务端头像与昵称同步细节**：
+  - 微信 `chooseAvatar` 返回的 `http://tmp/...` / `wxfile://...` 是本地临时文件，现在通过 `readFile` 读成 base64 `data:image/...` 再 POST 到 `/profile`（修复了旧版把 `http://` 一律当远程 URL 丢弃、导致只传昵称不传头像的 bug）。
+  - 头像读取失败降级为空，不传 `avatar` 字段（服务端保留原头像），昵称照样 POST。
+  - `pushLocalProfile` 改为串行队列（新修改在排队执行时读取最新 `getLocalProfile()`），并加 `editSeq` 本地编辑代数保护：在途请求发出后若本地又改了资料，旧服务端响应不会覆盖本地新值、也不会清掉 `DIRTY` 标记。调用方有 8 秒封顶超时兜底，绝不吊死页面。
+
+## 0+. 新用户入口级资料门禁（1.67.3 起）
+
+- **判定口径**：`guard.ready()` 即本地 `userProfile` 同时具备 `nickName` 与 `avatarUrl`（冷启动 / 热启动进入分享场景会后台 `gp.syncFromServer()` 拉一次服务端资料补齐本地）。
+- **入口分流规则**（`utils/profile-guard.js`，挂载在 `App` 根属性 `profileGuard` 供全站 `getApp().profileGuard.guard()` 调用）：
+  1. 资料已完整 → 所有页面直接放行。
+  2. **首页 `pages/index/index`**：冷启动自动弹出一次 `<profile-sheet>`（`canAutoPromptHome` / `markHomePromptShown`），保存或跳过都调用 `passThrough()`，切 tab 回来不重复弹，也绝不 `reLaunch` 跳走。
+  3. **游戏自有门禁页**：`packageCrab/pages/play/play`（蟹蟹你）、`packageDusk/pages/play/play`（一路向晚）在 `EXEMPT_ROUTES` 白名单内——从分享卡片直达仍留在游戏原页，用各自页面里的 `<profile-sheet>` 询问，填完写全局 `userProfile` 并全站同步。
+  4. **自身可填资料或登录页**：`pages/welcome/welcome`、`pages/user/user`、`pages/loginscan/loginscan` 永不拦截跳走（`packageCouple/` 与 `chess/` 自 1.67.5 起均不在提审包注册，也不再保留前缀特判）。
+  5. **其余所有非豁免页面**：新用户 `onShow` 里 `getApp().profileGuard.guard()` 返回 `true`（页面据此 `return` 中断 `onShow` 后续加载），`reLaunch` 到主包 `pages/welcome/welcome?from=<encodeURIComponent(完整url)>` 先填资料；保存或点「先跳过，直接进去看看」后 `passThrough()` 并 `reLaunch` 回原始来源页（带全部 query 参数）。
+- **热启动再次点分享卡片**：`App.onShow` 命中 `HOT_ASK_SCENES`（`1007/1008/1044/1036/1011/1012/1047/1048` 等）且资料仍不完整时重置 `_sessionPass = false`，保证「本次会话跳过过」的用户点新分享链接仍会再问一次，但同一趟浏览不反复弹。
+- **绝不卡死 / 防死循环设计**：
+  - `_sessionPass`：welcome 保存或跳过离开前无条件先置 `true`（防循环总开关），回到目标页 `guard()` 直接放行；仅冷启动、热启动新分享场景或新跳去 welcome 才重置。
+  - `_redirecting` 去重：并发 `onShow` 只发一次 `reLaunch`；4s 定时器自动复位；`welcome.onLoad` 调 `noteWelcomeShown()` 立即复位。
+  - **异常一律 fail-open**：`guard()` 外层 `try/catch` 出错返回 `false` 放行；跳 welcome 的 `wx.reLaunch` `fail` 置 `_sessionPass = true` 原地放行。
+  - **回程兜底链**：`from` 经 `sanitizeTarget` 校验（禁止外部 URL、`//`、`\\`、自指 welcome、超长串），非法时回退 `onboard:from` 存储值或首页；`leave()` 先 `reLaunch(from)`，失败退 `switchTab(纯路径)`，再失败或 2s 超时兜底回 `/pages/index/index`；`_left` 标记防重复跳转。
 
 ## 1. 单一身份
 
@@ -8,8 +44,8 @@
 - 身份：`wx.login` 的 code → 服务端 `users.openid`（唯一）
 - 本地缓存键：
   - `userProfile` / `userFirstRegisterAt`：个人中心展示
-  - `couple_token` / `couple_user`：服务端登录态
-  - `couple_space_id` / `couple_spaces_cache`：当前关系空间
+  - `couple_token` / `couple_user`：服务端登录态（与题库进度同步、里程榜、二手估价鉴权共用，故保留键名以兼容现有登录态）
+  - 自 `1.67.5` 起不再写入也不再读取 `couple_space_id` / `couple_spaces_cache`（登录响应中的 `active_space_id` / `spaces` 直接忽略，不再落本地缓存）
 - 同步模块：`utils/global-profile.js`
 
 ## 2. 流程

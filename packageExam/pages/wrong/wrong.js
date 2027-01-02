@@ -4,7 +4,7 @@ const share = require('../../utils/share.js');
 
 const PREFIX = 'exam:progress:';
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     loading: true,
     groups: [],
@@ -97,4 +97,4 @@ Page({
   onShareTimeline: function () {
     return share.timeline(share.fallback(), 'home');
   }
-});
+}));

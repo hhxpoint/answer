@@ -1,7 +1,7 @@
 // course/pages/course-copy/course-copy.js
 const util = require('../../utils/util.js');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     // 源课程信息
     sourceDate: '',
@@ -352,4 +352,4 @@ Page({
   goBack() {
     wx.navigateBack();
   }
-});
+}));

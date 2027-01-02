@@ -1,6 +1,6 @@
 const jwzxApi = require('../../../utils/jwzx-api');
 
-Page({
+Page(require('../../../utils/page-share').withShare({
   data: {
     isLoggedIn: false,
     studentName: '',
@@ -338,4 +338,4 @@ Page({
   onShareAppMessage() {
     return { title: '分数查询 - 掷地有声', path: '/packageJwzx/pages/scores/scores' };
   }
-});
+}));

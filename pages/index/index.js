@@ -1,26 +1,52 @@
 const flags = require('../../utils/feature-flags.js');
-const app = getApp();
+const gp = require('../../utils/global-profile.js');
+const profileGuard = require('../../utils/profile-guard.js');
 
-
-Page({
+Page(require('../../utils/page-share').withShare({
   data: {
-    speechEnabled: !!flags.SPEECH_ENABLED
+    speechEnabled: !!flags.SPEECH_ENABLED,
+    homeAvatar: '',
+    homeNick: '',
+    pfOpen: false,
+  },
+
+  onLoad() {
+    this._refreshHomePf();
+    this._gpOff = gp.subscribe(() => this._refreshHomePf());
+  },
+
+  onUnload() {
+    if (typeof this._gpOff === 'function') { try { this._gpOff(); } catch (e) {} this._gpOff = null; }
   },
 
   onShow() {
-    if (typeof getApp === 'function' && getApp().profileGuard && getApp().profileGuard.guard()) return;
+    this._refreshHomePf();
+    if (profileGuard.canAutoPromptHome() && !this.data.pfOpen) {
+      profileGuard.markHomePromptShown();
+      this.setData({ pfOpen: true });
+    }
   },
 
+  _refreshHomePf() {
+    const p = gp.getLocalProfile() || {};
+    if ((p.avatarUrl || '') !== this.data.homeAvatar || (p.nickName || '') !== this.data.homeNick) {
+      this.setData({ homeAvatar: p.avatarUrl || '', homeNick: p.nickName || '' });
+    }
+  },
 
-  // 英文朗读发音（经典原声 + 本机跟读对比，录音仅本机）
-  goSpeech() {
-    if (!this.data.speechEnabled) return;
-    wx.navigateTo({
-      url: '/packageSpeech/pages/home/home',
-      fail: function () {
-        wx.showToast({ title: '模块加载失败，请重试', icon: 'none' });
-      }
-    });
+  openHomeProfile() {
+    this.setData({ pfOpen: true });
+  },
+
+  onHomePfClose() {
+    profileGuard.passThrough();
+    this.setData({ pfOpen: false });
+  },
+
+  onHomePfSaved() {
+    profileGuard.passThrough();
+    this.setData({ pfOpen: false });
+    this._refreshHomePf();
   },
 
   // 今天吃什么（纯本地菜谱模块）
@@ -35,6 +61,17 @@ Page({
     wx.navigateTo({
       url: '/packageTrade/pages/home/home'
     })
+  },
+
+  // 英文朗读发音（经典原声 + 本机跟读对比，录音仅本机）
+  goSpeech() {
+    if (!this.data.speechEnabled) return;
+    wx.navigateTo({
+      url: '/packageSpeech/pages/home/home',
+      fail: function () {
+        wx.showToast({ title: '模块加载失败，请重试', icon: 'none' });
+      }
+    });
   },
 
   // 公考题库（行测刷题 + 申论精练）
@@ -243,20 +280,6 @@ Page({
     })
   },
 
-  gochess: function() {
-  const savedProfile = wx.getStorageSync('gameProfile');
-  if (savedProfile) {
-    // 有缓存，直接进入对局
-    wx.navigateTo({ url: '/chess/pages/chess/chess' });
-  } else {
-    // 没缓存，去设置身份
-    wx.navigateTo({ url: '/chess/pages/user_info/user_info' });
-  }
-
-  },
-
-
-
   goSport: function() {
     wx.navigateTo({
       url: '/packageSport/pages/sport/sport'
@@ -300,4 +323,4 @@ Page({
   // },
 
 
-})
+}))
